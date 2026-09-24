@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MultiBite architecture",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1160,
+      660
+    ]
+  },
+  "components": [
+    {
+      "id": "customers",
+      "type": "external",
+      "label": "Customers",
+      "sublabel": "WhatsApp chats and calls",
+      "pos": [
+        40,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "evolution",
+      "type": "cloud",
+      "label": "Evolution API",
+      "sublabel": "v2 \u00b7 Docker :8080",
+      "pos": [
+        270,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "QR-linked numbers"
+    },
+    {
+      "id": "server",
+      "type": "backend",
+      "label": "MultiBite server",
+      "sublabel": "Express + Socket.io :4000",
+      "pos": [
+        500,
+        260
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "tag": "webhook pipeline"
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "AI chat bot",
+      "sublabel": "POST /ai/chat",
+      "pos": [
+        500,
+        70
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "stt",
+      "type": "external",
+      "label": "STT service",
+      "sublabel": "voice-note transcripts",
+      "pos": [
+        800,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "Database",
+      "sublabel": "SQLite via Prisma",
+      "pos": [
+        800,
+        470
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "chats \u00b7 orders \u00b7 users"
+    },
+    {
+      "id": "dashboard",
+      "type": "frontend",
+      "label": "Dashboard",
+      "sublabel": "React 19 + Vite",
+      "pos": [
+        500,
+        470
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "staff",
+      "type": "external",
+      "label": "Restaurant staff",
+      "sublabel": "Admin / Agent",
+      "pos": [
+        190,
+        470
+      ],
+      "size": [
+        150,
+        64
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "customer-message",
+      "from": "customers",
+      "to": "evolution",
+      "label": "message / call",
+      "variant": "emphasis"
+    },
+    {
+      "id": "webhook",
+      "from": "evolution",
+      "to": "server",
+      "label": "webhook",
+      "variant": "emphasis"
+    },
+    {
+      "id": "transcribe",
+      "from": "server",
+      "to": "stt",
+      "label": "voice note"
+    },
+    {
+      "id": "bot-turn",
+      "from": "server",
+      "to": "ai",
+      "label": "order turn"
+    },
+    {
+      "id": "persist",
+      "from": "server",
+      "to": "db",
+      "label": "Prisma"
+    },
+    {
+      "id": "live-updates",
+      "from": "server",
+      "to": "dashboard",
+      "label": "REST + Socket.io",
+      "labelDy": 24
+    },
+    {
+      "id": "staff-actions",
+      "from": "staff",
+      "to": "dashboard",
+      "label": "sign in, reply, take over",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Inbound",
+      "items": [
+        "Evolution posts messages and calls to one webhook",
+        "Voice notes are transcribed before the bot sees them"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Handling",
+      "items": [
+        "AI bot replies while a chat is on AI",
+        "Staff take over from the dashboard or the phone"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Safeguards",
+      "items": [
+        "Reply-only within 24 hours",
+        "Daily cap, login roles and an ignore list"
+      ]
+    }
+  ]
+}

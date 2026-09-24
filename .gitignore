@@ -6,3 +6,6 @@ dist
 prisma/*.db*
 storage/
 .DS_Store
+
+# Browser-check output from the diagram tool
+docs/*.visual-check.*

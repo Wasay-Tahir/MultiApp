@@ -9,15 +9,14 @@
 - 🧾 **Order Inspector**: items, address and totals, plus a status pipeline `PENDING_CONFIRMATION → SENT_TO_KITCHEN → OUT_FOR_DELIVERY → COMPLETED`.
 - ⚡ **Real-time** over Socket.io, in a WhatsApp dark theme (`#0b141a`, `#1f2c34`, `#00a884`).
 
-```
-┌──────────────┐  webhooks   ┌──────────────────────── MultiBite server (Express + Socket.io) ───────────────────────┐
-│ Evolution API│ ──────────▶ │ /api/webhook ─▶ parser ─▶ pipeline (per-chat queue)                                  │
-│  v2 (Docker) │ ◀────────── │                              ├─ audio? ─▶ save /media ─▶ transcribeAudio(mediaUrl) ──┼─▶ STT service
-│ 10 instances │ sendText    │                              ├─ isAiActive? ─▶ POST /ai/chat ─▶ reply + order ───────┼─▶ AI chat bot
-└──────────────┘             │                              └─ takeover? ─▶ alert:human                             │
-                             │ Prisma (SQLite/Postgres) ◀──▶ REST /api/* ◀──▶ Socket.io events ◀──▶ React dashboard │
-                             └──────────────────────────────────────────────────────────────────────────────────────┘
-```
+## Architecture
+
+![MultiBite architecture](docs/architecture.png)
+
+A customer's WhatsApp message or call reaches **Evolution API**, which posts it to the MultiBite webhook. The server transcribes voice notes, asks the AI bot for the next order turn, stores everything with Prisma, and streams updates to the dashboard over REST and Socket.io. Staff sign in to the dashboard to reply, take over a chat or update an order.
+
+The interactive version (zoom, search, light/dark themes, export) is [`docs/architecture.html`](docs/architecture.html); download it and open it in a browser. Its source is [`docs/architecture.json`](docs/architecture.json).
+
 
 ---
 
