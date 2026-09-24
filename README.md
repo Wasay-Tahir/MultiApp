@@ -291,6 +291,20 @@ npm start                # serves dashboard + API + Socket.io on one port
 - `MEDIA_DIR` must be on persistent storage (a volume) if voice notes need to survive redeploys.
 - Keep one server process: the per-chat queue and the Socket.io broadcasts live in memory. To scale horizontally, add the Socket.io Redis adapter and a distributed lock per chat.
 
+## CI (GitLab)
+
+`.gitlab-ci.yml` runs on merge requests and the default branch:
+
+| Stage | Job | What it does |
+|---|---|---|
+| install | `install` | `npm ci` (cached by `package-lock.json`) |
+| verify | `typecheck` | TypeScript checks for client and server |
+| verify | `audit` | `npm audit` for production dependencies (informational, doesn't block) |
+| build | `build` | Vite client and esbuild server bundle, kept as an artifact for a week |
+| test | `smoke-test` | `scripts/ci-smoke.sh`: boots the built app on a throwaway SQLite DB in demo mode and checks health, the served dashboard, login (and wrong password), API protection, the webhook secret, and a webhook message that produces an AI bot reply |
+
+Run the smoke test locally with `npm run build && ./scripts/ci-smoke.sh`. It never touches your `.env` database.
+
 ## Scripts
 
 | Script | What it does |
