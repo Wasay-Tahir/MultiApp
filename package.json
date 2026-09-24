@@ -2,7 +2,7 @@
   "name": "multibite",
   "version": "1.0.0",
   "private": true,
-  "description": "MultiBite — multi-account WhatsApp restaurant dashboard & integration middleware for Evolution API v2",
+  "description": "MultiBite \u2014 multi-account WhatsApp restaurant dashboard & integration middleware for Evolution API v2",
   "type": "module",
   "engines": {
     "node": ">=18.18"
@@ -54,5 +54,8 @@
     "tsx": "^4.20.5",
     "typescript": "^5.9.2",
     "vite": "^6.3.6"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2"
   }
 }
