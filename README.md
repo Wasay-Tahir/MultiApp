@@ -293,12 +293,11 @@ npm start                # serves dashboard + API + Socket.io on one port
 
 ## CI (GitLab)
 
-`.gitlab-ci.yml` runs on merge requests and the default branch:
+`.gitlab-ci.yml` runs on merge requests and the default branch. Each job installs its own dependencies from the npm cache; `node_modules` is deliberately not passed between jobs as an artifact, because it exceeds GitLab's artifact size limit.
 
 | Stage | Job | What it does |
 |---|---|---|
-| install | `install` | `npm ci` (cached by `package-lock.json`) |
-| verify | `typecheck` | TypeScript checks for client and server |
+| verify | `typecheck` | `npm ci` from a cache keyed on `package-lock.json`, then TypeScript checks for client and server |
 | verify | `audit` | `npm audit` for production dependencies (informational, doesn't block) |
 | build | `build` | Vite client and esbuild server bundle, kept as an artifact for a week |
 | test | `smoke-test` | `scripts/ci-smoke.sh`: boots the built app on a throwaway SQLite DB in demo mode and checks health, the served dashboard, login (and wrong password), API protection, the webhook secret, and a webhook message that produces an AI bot reply |
