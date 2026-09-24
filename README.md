@@ -1,93 +1,302 @@
-# multi-whatsapp
+# MultiBite
 
+**MultiBite** is a centralized dashboard and integration middleware for running up to **10 WhatsApp restaurant numbers** at once through [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation).
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- 📥 **Webhook bridge**: receives `MESSAGES_UPSERT`, `CONNECTION_UPDATE` and `QRCODE_UPDATED` from Evolution API.
+- 🎤 **Voice notes → text**: downloads `.ogg`/`.opus` voice notes, sends them through your existing STT service, and attaches the transcript.
+- 🤖 **AI ordering bot**: forwards each message to your existing bot (`POST /ai/chat`), sends the reply back over WhatsApp, and captures the structured order.
+- 🙋 **Human-in-the-loop**: a per-chat **AI Bot Active / Human Takeover** switch. During a takeover the bot is bypassed, the dashboard plays a sound and shows a desktop alert, and staff reply manually.
+- 🧾 **Order Inspector**: items, address and totals, plus a status pipeline `PENDING_CONFIRMATION → SENT_TO_KITCHEN → OUT_FOR_DELIVERY → COMPLETED`.
+- ⚡ **Real-time** over Socket.io, in a WhatsApp dark theme (`#0b141a`, `#1f2c34`, `#00a884`).
 
 ```
-cd existing_repo
-git remote add origin https://tbclabs.cherryberrycloud.com/Abdul_wasay_Android/multi-whatsapp.git
-git branch -M main
-git push -uf origin main
+┌──────────────┐  webhooks   ┌──────────────────────── MultiBite server (Express + Socket.io) ───────────────────────┐
+│ Evolution API│ ──────────▶ │ /api/webhook ─▶ parser ─▶ pipeline (per-chat queue)                                  │
+│  v2 (Docker) │ ◀────────── │                              ├─ audio? ─▶ save /media ─▶ transcribeAudio(mediaUrl) ──┼─▶ STT service
+│ 10 instances │ sendText    │                              ├─ isAiActive? ─▶ POST /ai/chat ─▶ reply + order ───────┼─▶ AI chat bot
+└──────────────┘             │                              └─ takeover? ─▶ alert:human                             │
+                             │ Prisma (SQLite/Postgres) ◀──▶ REST /api/* ◀──▶ Socket.io events ◀──▶ React dashboard │
+                             └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://tbclabs.cherryberrycloud.com/Abdul_wasay_Android/multi-whatsapp/-/settings/integrations)
+## Quick start (demo mode, no external services needed)
 
-## Collaborate with your team
+Requirements: **Node.js ≥ 18.18**.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+npm install
+cp .env.example .env
+npm run db:push
+npm run db:seed          # dev login users + 4 demo restaurants with sample chats and orders
+npm run dev              # API on :4000, dashboard on http://localhost:5173
+```
 
-## Test and Deploy
+Sign in with the dev credentials from `.env` (`DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`, or the `DEV_AGENT_*` pair). Change them in `.env` and re-run `npm run db:seed` to update them.
 
-Use the built-in continuous integration in GitLab.
+If `EVO_API_URL` is empty, MultiBite runs in **demo mode**:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+- Outbound WhatsApp messages are stored but not sent.
+- If `AI_BOT_URL` is empty, a **built-in mock ordering bot** answers. Try "2 pepperoni pizzas and a coke", then an address, then "yes".
+- If `STT_SERVICE_URL` is empty, voice notes get a **stub transcript**.
+- The **Simulate** button (🧪 in the chat list header) injects Evolution-shaped webhooks through the *same* code path production uses. It works for text and voice notes.
 
-***
+You can also send a raw webhook yourself:
 
-# Editing this README
+```bash
+curl -X POST "http://localhost:4000/api/webhook?secret=change-me-webhook-secret" \
+  -H 'Content-Type: application/json' \
+  -d '{"event":"messages.upsert","instance":"bella-napoli","data":{"key":{"remoteJid":"15557778888@s.whatsapp.net","fromMe":false,"id":"TEST1"},"pushName":"Test","message":{"conversation":"Hi, what is on the menu?"}}}'
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+---
 
-## Suggestions for a good README
+## Environment variables
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `API_PORT` / `PORT` | – | `4000` | Port of the API server. `API_PORT` takes precedence, so tools or hosts that inject `PORT` for other purposes don't collide with it. |
+| `PUBLIC_URL` | ✔ prod | `http://localhost:4000` | Public base URL of this server. Evolution posts webhooks to `${PUBLIC_URL}/api/webhook`, and the STT service downloads voice notes from `${PUBLIC_URL}/media/…`. |
+| `CORS_ORIGIN` | – | `http://localhost:5173` | Allowed dashboard origin(s), comma-separated. Only needed when the dashboard is served from another origin. |
+| `DATABASE_URL` | ✔ | `file:./multibite.db` | Prisma connection string. |
+| `EVO_API_URL` | ✔ prod | *(empty → demo mode)* | Base URL of Evolution API v2, e.g. `http://evolution:8080`. |
+| `EVO_GLOBAL_KEY` | ✔ prod | – | Evolution `AUTHENTICATION_API_KEY`, used to create, connect and delete instances. Each instance's own token (returned at creation and stored in the DB) is sent as `apikey` on `sendText`. |
+| `WEBHOOK_SECRET` | recommended | – | Appended to the webhook URL as `?secret=` and checked in constant time on every call. It can also be sent as the `x-webhook-secret` header. |
+| `STT_SERVICE_URL` | – | *(stub)* | Your speech-to-text endpoint (see the contract below). |
+| `STT_API_KEY` | – | – | Sent as `Authorization: Bearer …` to the STT service. |
+| `AI_BOT_URL` | – | *(mock bot)* | Base URL of your AI chat bot. MultiBite calls `POST ${AI_BOT_URL}/ai/chat`. |
+| `AI_BOT_API_KEY` | – | – | Sent as `Authorization: Bearer …` to the AI bot. |
+| `AI_BOT_TIMEOUT_MS` | – | `30000` | Timeout for AI bot calls. When it fails or times out, a human alert is raised. |
+| `SESSION_TTL_HOURS` | – | `168` | How long a login session lasts. |
+| `DASHBOARD_TOKEN` | – | – | Optional service token for scripts: `Authorization: Bearer <token>` acts as an ADMIN API user. |
+| `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`, `DEV_AGENT_EMAIL` / `DEV_AGENT_PASSWORD` | dev only | – | Login users created by `npm run db:seed`. They are never created when `NODE_ENV=production`. |
+| `MAX_INSTANCES` | – | `10` | Maximum number of WhatsApp accounts. |
+| `MEDIA_DIR` | – | `./storage/media` | Where downloaded voice notes are stored. |
+| `LOG_LEVEL` | – | `debug` (dev) / `info` (prod) | `debug`, `info`, `warn` or `error`. |
 
-## Name
-Choose a self-explaining name for your project.
+---
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## Connecting a real Evolution API v2
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+1. Run Evolution API. Here is a minimal example; see the Evolution docs for the Postgres and Redis setup it needs:
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+   ```bash
+   docker run -d --name evolution -p 8080:8080 \
+     -e AUTHENTICATION_API_KEY=your-global-key \
+     evoapicloud/evolution-api:v2.3.7
+   ```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+2. Set `EVO_API_URL=http://localhost:8080`, `EVO_GLOBAL_KEY=your-global-key`, and a `PUBLIC_URL` that the Evolution container can reach. From Docker on macOS that is usually `http://host.docker.internal:4000`.
+3. In the dashboard, click **Add account**. MultiBite calls `POST /instance/create` with `qrcode: true`, `integration: WHATSAPP-BAILEYS`, and a webhook config:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+   ```json
+   { "url": "${PUBLIC_URL}/api/webhook?secret=…", "byEvents": false, "base64": true,
+     "events": ["MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_UPDATED"] }
+   ```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+4. Scan the QR code in the pairing modal. It refreshes live from `QRCODE_UPDATED` and closes by itself when `CONNECTION_UPDATE` reports `open`.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**Instances that already exist**: insert them into the `Instance` table with their token, or create them through the UI with the same name. Then click **Check status** in the pairing modal, which also re-applies the webhook through `POST /webhook/set/{instance}`. A background job reconciles connection states from `GET /instance/fetchInstances` every 30 seconds.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+`byEvents: true` is also supported: MultiBite accepts `POST /api/webhook/:event`, for example `/api/webhook/messages-upsert`.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### Evolution API calls used
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+| Purpose | Call |
+|---|---|
+| Create instance + webhook | `POST /instance/create` (global key) |
+| QR / pairing code | `GET /instance/connect/{instance}` |
+| Connection state | `GET /instance/connectionState/{instance}`, `GET /instance/fetchInstances` |
+| Send reply | `POST /message/sendText/{instanceName}`, header `apikey: {instanceToken}`, body `{ number, text }` |
+| Typing indicator | `POST /chat/sendPresence/{instance}` |
+| Voice-note download (when the webhook has no base64) | `POST /chat/getBase64FromMediaMessage/{instance}` |
+| Logout / delete | `DELETE /instance/logout/{instance}`, `DELETE /instance/delete/{instance}` |
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+---
 
-## License
-For open source projects, say how it is licensed.
+## Integration contracts
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### STT service: `transcribeAudio(mediaUrl)` → `server/services/stt.ts`
+
+```http
+POST ${STT_SERVICE_URL}
+{ "mediaUrl": "https://multibite.example.com/media/<uuid>.ogg", "mimetype": "audio/ogg; codecs=opus" }
+
+200 → { "text": "two pepperoni pizzas please", "language": "en", "confidence": 0.94 }
+```
+
+`transcript` is also accepted in place of `text`. If transcription fails, the message is marked `FAILED`, the AI bot is skipped, and a human alert is raised.
+
+### AI chat bot: `POST ${AI_BOT_URL}/ai/chat` → `server/services/aiBot.ts`
+
+Request (`AiChatRequest` in `shared/types.ts`):
+
+```json
+{
+  "sessionId": "<chatId>",
+  "instanceName": "bella-napoli",
+  "restaurantName": "Bella Napoli Pizzeria",
+  "customer": { "jid": "15557778888@s.whatsapp.net", "phone": "15557778888", "name": "Sarah" },
+  "message": { "type": "AUDIO", "text": "two pepperoni pizzas please", "isTranscribed": true },
+  "history": [{ "role": "user", "content": "hi" }, { "role": "assistant", "content": "Welcome!" }],
+  "currentOrder": { "items": [], "status": "DRAFT", "...": "..." }
+}
+```
+
+Response (`AiChatResponse`):
+
+```json
+{
+  "reply": "Got it! What's the delivery address?",
+  "order": {
+    "items": [{ "name": "Pepperoni Pizza", "quantity": 2, "unitPrice": 14 }],
+    "deliveryAddress": null, "currency": "USD", "deliveryFee": 2.99, "total": 30.99,
+    "status": "PENDING_CONFIRMATION"
+  },
+  "handoff": false
+}
+```
+
+- `reply` may be a string or an array of strings (sent in order). `message` and `response` are also accepted as the field name.
+- `order` is upserted into the chat's open order (`DRAFT` or `PENDING_CONFIRMATION`); otherwise a new order is created. It is pushed to the dashboard as `order:update`.
+- `handoff: true` switches the chat to **Human Takeover** and alerts the staff.
+
+---
+
+## Human-in-the-loop state machine
+
+```
+          ┌──────────── staff toggles "Human Takeover" / agent sends a reply / bot returns handoff:true ─────────┐
+          │                                                                                                   ▼
+ ┌──────────────────┐   inbound msg → STT (if audio) → AI bot → reply              ┌───────────────────────────┐
+ │ isAiActive = true│ ─────────────────────────────────────────────────────────▶  │ isAiActive = false        │
+ │  (default)       │ ◀──────────────────── staff toggles "AI Bot Active" ──────── │ inbound msg → alert:human │
+ └──────────────────┘                                                              │ staff replies via sendText│
+                                                                                   └───────────────────────────┘
+```
+
+- Messages from the same customer are processed **in order** through a per-chat queue, so the bot never gets two turns for one conversation at the same time.
+- If staff take over while the bot is still thinking, its late reply is **dropped**.
+- `fromMe` messages sent straight from the restaurant phone are stored as agent messages ("Phone") and never go to the bot. Echoes of MultiBite's own sends are deduplicated by WhatsApp message id.
+- Group chats, status broadcasts and newsletters are ignored.
+
+---
+
+## Per-account settings (admins: ⋮ → Settings)
+
+| Setting | Effect |
+|---|---|
+| **AI mode: AI answers everyone** (default) | Every new one-to-one chat gets the bot. |
+| **AI mode: AI only for new contacts** | On a contact's first message, MultiBite asks Evolution whether an *earlier* message exists with that contact. That covers the history WhatsApp synced at pairing, which needs `DATABASE_SAVE_DATA_HISTORIC=true` on Evolution. If one exists, the chat starts in Human Takeover; if not, the bot answers. If the lookup fails, the chat goes to a human. Staff can still switch the AI on per chat. |
+| **AI mode: Human only** | The bot never replies on this number, and every message alerts staff. Per-chat AI states are kept for when you switch back. |
+| **Pause AI when staff reply from the phone** (default on) | A message sent from the restaurant's own WhatsApp app switches that chat to Human Takeover. Echoes of MultiBite's own sends are recognised and don't trigger it. |
+| **Ignored numbers** | Messages from these numbers are dropped before anything is stored: no bot, no inbox, no alert. Entries apply to one account or to all accounts. Adding a number deletes its existing chat. You can also ignore someone from a chat's ⋮ menu. |
+
+## Incoming calls
+
+MultiBite shows that a call is coming in but **doesn't answer calls**. When someone calls a connected number, Evolution's `CALL` webhook makes MultiBite play a chime, show a desktop alert and a toast, and log the call in the customer's chat (ringing, then missed, declined or ended). Staff pick up on the restaurant phone. Calls are never auto-rejected or auto-answered. Answering in the browser via Wavoip was tried and removed for now: signalling worked but no audio connected.
+
+## Staying in WhatsApp's good graces
+
+No tool can guarantee a number is never restricted, and the unofficial (QR/Baileys) connection is against WhatsApp's terms. MultiBite reduces the risk by behaving like a support inbox, not a broadcaster:
+
+- **Reply-only:** it only messages customers who wrote to that number in the last 24 h. It never starts conversations or sends promotions.
+- **Daily cap** per number (default 1000, adjustable in Settings) with a warning when reached, and one message at a time per number.
+- **Safe Evolution settings** applied to each instance: groups ignored, no fake "always online", statuses not read.
+- **Health alerts:** if WhatsApp logs a number out (401), restricts it (403) or replaces the session (440), a persistent alert appears and the reason is stored on the account.
+- Tips: use an established number, don't share one number across several servers, and keep the phone online.
+- The fully official option is the WhatsApp Cloud API (`WHATSAPP-BUSINESS` in Evolution), which needs a migration.
+
+## Users & login
+
+The dashboard requires a sign-in. Passwords are hashed with scrypt, and sessions are random tokens stored hashed in the DB and sent as an **httpOnly, SameSite=Lax cookie** (`Secure` over HTTPS). The same cookie authenticates the Socket.io connection. After 8 failed attempts, an IP or email is locked out for 15 minutes.
+
+| Role | Can do |
+|---|---|
+| `ADMIN` | Everything, including adding, pairing, unpairing and removing WhatsApp accounts |
+| `AGENT` | Read and reply to chats, take over or resume the AI, update orders |
+
+Replies, takeovers and order updates are recorded under the signed-in user's name.
+
+```bash
+npm run users -- list
+npm run users -- create --email jane@resto.com --name "Jane" --role ADMIN   # prints a generated password
+npm run users -- reset-password --email jane@resto.com                     # also signs them out everywhere
+npm run users -- disable --email jane@resto.com
+```
+
+## Real-time events (Socket.io)
+
+| Event | Payload | When |
+|---|---|---|
+| `instance:update` | `InstanceDTO` | Connection state changed, or the unread / human-chat counters changed |
+| `instance:qr` | `QrCodePayload` | New QR or pairing code from Evolution |
+| `instance:removed` | `{ id }` | An account was removed |
+| `chat:upsert` | `ChatDTO` | New chat, last message, unread count, takeover state or order status changed |
+| `chat:message` | `MessageDTO` | A new inbound, outbound or system message |
+| `message:update` | `MessageDTO` | A transcript arrived, or a send succeeded or failed |
+| `order:update` | `OrderDTO` | The AI bot or staff changed an order |
+| `ai:typing` | `{ chatId, typing }` | The bot is generating a reply |
+| `alert:human` | `HumanAlert` | A message arrived during takeover, the bot requested a handoff, or the bot failed |
+
+## REST API (dashboard)
+
+All routes live under `/api` and need a signed-in session. The exceptions are `/api/health`, `/api/webhook` (protected by the webhook secret) and `/api/auth/login`. `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/auth/me` handle sessions.
+
+| Method & path | Description |
+|---|---|
+| `GET /meta` | Demo mode and which services are configured |
+| `GET /instances` · `POST /instances` · `DELETE /instances/:id` | List, create or delete accounts (max `MAX_INSTANCES`) |
+| `GET /instances/:id/qr` · `POST /instances/:id/refresh` · `POST /instances/:id/logout` | Pairing and status |
+| `GET /instances/:id/chats?filter=all\|ai\|human&q=` | Chat inbox |
+| `GET /chats/:id/messages` · `POST /chats/:id/messages` | History / manual agent reply (switches the chat to takeover) |
+| `PATCH /chats/:id/ai` `{ isAiActive, agentName }` | The takeover switch |
+| `POST /chats/:id/read` | Clear the unread count |
+| `GET /chats/:id/orders` · `PATCH /orders/:id` `{ status, notifyCustomer }` | Order Inspector |
+| `POST /dev/simulate` | Inject a fake inbound message. Disabled in production unless in demo mode. |
+| `GET /api/health` | Liveness and DB check |
+
+---
+
+## Project structure
+
+```
+shared/types.ts            Data models shared by server and client (instances, messages, transcripts, orders, socket events)
+server/server.ts           Express + Socket.io bootstrap, security headers, static hosting, state reconciler
+server/webhook/            Evolution webhook router + payload parser
+server/pipeline.ts         Inbound pipeline, takeover state machine, order upserts, outbound sends
+server/services/           evolution.ts (REST client), stt.ts, aiBot.ts, mockBot.ts
+server/routes/api.ts       Dashboard REST API
+server/seed.ts             Demo data
+prisma/schema.prisma       Instance, Chat, Message, Order
+src/Dashboard.tsx          App shell: account switcher | chat inbox | conversation | order inspector
+src/components/            AccountSwitcher, ChatList, ChatView, MessageBubble, TakeoverToggle, OrderInspector,
+                           QrModal, AddInstanceModal, SimulatorModal, Toaster, TokenGate, ui/* (shadcn-style)
+src/hooks/useMultiBite.ts  REST bootstrap + Socket.io subscriptions + actions
+```
+
+## Production
+
+```bash
+npm ci
+npm run db:push          # or use prisma migrate for managed migrations
+npm run build            # dist/client (Vite) + dist/server/server.js (esbuild)
+npm start                # serves dashboard + API + Socket.io on one port
+```
+
+- Put it behind HTTPS (nginx, Caddy or a cloud load balancer) with WebSocket upgrades enabled for `/socket.io`.
+- Create real users with `npm run users -- create …`; dev users are never seeded in production. Set `WEBHOOK_SECRET`, and point `PUBLIC_URL` at the public HTTPS address.
+- **PostgreSQL**: in `prisma/schema.prisma`, change `provider = "sqlite"` to `"postgresql"`, set `DATABASE_URL=postgresql://…`, and run `npm run db:push`. The schema stores JSON as strings, so no other changes are needed.
+- `MEDIA_DIR` must be on persistent storage (a volume) if voice notes need to survive redeploys.
+- Keep one server process: the per-chat queue and the Socket.io broadcasts live in memory. To scale horizontally, add the Socket.io Redis adapter and a distributed lock per chat.
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Syncs the DB schema, then starts the API (tsx watch) and Vite with a proxy |
+| `npm run build` / `npm start` | Production build / run |
+| `npm run typecheck` | TypeScript checks for client and server |
+| `npm run db:seed [-- --reset]` | Seed demo data (`--reset` wipes it first) |
+| `npm run db:studio` | Prisma Studio |

@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-wa-bg text-wa-text font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  * { scrollbar-width: thin; scrollbar-color: #374045 transparent; }
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-thumb { background: #374045; border-radius: 3px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  :focus-visible { @apply outline-none ring-2 ring-wa-green/70 ring-offset-0; }
+}
+
+@layer components {
+  /* Subtle doodle-like pattern on the chat canvas, WhatsApp-dark style */
+  .chat-canvas {
+    background-color: #0b141a;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 22px 22px, 34px 34px;
+    background-position: 0 0, 11px 17px;
+  }
+  .bubble-tail-in::before, .bubble-tail-out::before {
+    content: ''; position: absolute; top: 0; width: 8px; height: 13px;
+  }
+  .bubble-tail-in::before { left: -8px; background: #202c33; clip-path: polygon(100% 0, 0 0, 100% 100%); }
+  .bubble-tail-out::before { right: -8px; background: #005c4b; clip-path: polygon(0 0, 100% 0, 0 100%); }
+}

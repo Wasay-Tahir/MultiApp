@@ -1,0 +1,181 @@
+// MultiBite data model.
+// SQLite by default; switch `provider` to "postgresql" and update DATABASE_URL for Postgres.
+// JSON payloads are stored as strings so the schema works identically on both providers.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// One Evolution API instance == one restaurant WhatsApp number (max 10).
+model Instance {
+  id           String   @id @default(cuid())
+  instanceName String   @unique
+  displayName  String
+  /// Per-instance apikey returned by Evolution API on creation (the `hash`).
+  token        String
+  phoneNumber  String?
+  profilePic   String?
+  /// open | connecting | close
+  status       String   @default("close")
+  /// Demo accounts are simulated locally and never call Evolution API.
+  isDemo       Boolean  @default(false)
+  /// ALL | NEW_CONTACTS | OFF — who the AI bot answers on this number.
+  aiMode       String   @default("ALL")
+  /// Pause the AI for a chat when staff reply from the phone / WhatsApp app.
+  autoTakeoverOnPhoneReply Boolean @default(true)
+  /// Wavoip device token for answering incoming WhatsApp calls in the browser (null = calls not enabled).
+  wavoipToken  String?
+  /// Anti-ban: max outbound WhatsApp messages per day for this number.
+  dailySendLimit Int     @default(1000)
+  /// Last disconnect reported by WhatsApp (401 logged out, 403 forbidden/restricted, 440 replaced, …).
+  lastDisconnectCode   Int?
+  lastDisconnectReason String?
+  lastDisconnectAt     DateTime?
+  ignoredContacts IgnoredContact[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  chats        Chat[]
+}
+
+/// One customer conversation on one restaurant number.
+model Chat {
+  id                 String    @id @default(cuid())
+  instanceId         String
+  instance           Instance  @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  remoteJid          String
+  customerName       String?
+  /// Human-in-the-loop flag. true = AI bot answers, false = human takeover.
+  isAiActive         Boolean   @default(true)
+  /// NEW | EXISTING — whether the contact had WhatsApp history with this number before MultiBite saw them.
+  contactType        String?
+  takeoverBy         String?
+  takeoverAt         DateTime?
+  unreadCount        Int       @default(0)
+  lastMessageAt      DateTime  @default(now())
+  lastMessagePreview String?
+  createdAt          DateTime  @default(now())
+  messages           Message[]
+  orders             Order[]
+
+  @@unique([instanceId, remoteJid])
+  @@index([instanceId, lastMessageAt])
+}
+
+model Message {
+  id               String   @id @default(cuid())
+  chatId           String
+  chat             Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  /// WhatsApp message id (key.id) — used for de-duplication of webhook echoes.
+  externalId       String?
+  /// INBOUND | OUTBOUND
+  direction        String
+  /// CUSTOMER | AI | AGENT | SYSTEM
+  sender           String
+  /// TEXT | AUDIO | IMAGE | ORDER | SYSTEM | UNSUPPORTED
+  type             String
+  text             String?
+  transcript       String?
+  /// PENDING | DONE | FAILED
+  transcriptStatus String?
+  mediaUrl         String?
+  mediaMime        String?
+  mediaSeconds     Int?
+  /// PENDING | SENT | RECEIVED | FAILED
+  status           String   @default("SENT")
+  error            String?
+  agentName        String?
+  orderId          String?
+  /// Calls (type = CALL): WhatsApp call id, RINGING | ANSWERED | ENDED | MISSED | DECLINED, duration when answered.
+  callId           String?
+  callStatus       String?
+  callAnsweredAt   DateTime?
+  callDurationSec  Int?
+  createdAt        DateTime @default(now())
+
+  @@unique([chatId, externalId])
+  @@index([chatId, createdAt])
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  chatId          String
+  chat            Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  /// JSON: OrderItem[]
+  items           String
+  deliveryAddress String?
+  notes           String?
+  currency        String   @default("USD")
+  subtotal        Float    @default(0)
+  deliveryFee     Float    @default(0)
+  total           Float    @default(0)
+  /// DRAFT | PENDING_CONFIRMATION | SENT_TO_KITCHEN | OUT_FOR_DELIVERY | COMPLETED | CANCELLED
+  status          String   @default("DRAFT")
+  /// Raw structured JSON returned by the AI bot (for auditing).
+  raw             String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([chatId, createdAt])
+}
+
+/// Dashboard user (restaurant manager / agent).
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  /// scrypt$N$r$p$salt$hash
+  passwordHash String
+  /// ADMIN | AGENT
+  role         String    @default("AGENT")
+  disabled     Boolean   @default(false)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  /// SHA-256 of the session token — the raw token only lives in the user's cookie.
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Numbers MultiBite drops entirely (never stored, never answered). instanceId = null → all accounts.
+model IgnoredContact {
+  id         String    @id @default(cuid())
+  instanceId String?
+  instance   Instance? @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  /// Digits only, e.g. 15551234567
+  phone      String
+  label      String?
+  createdBy  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone])
+  @@index([instanceId])
+}
+
+/// WhatsApp "hidden number" (@lid) → real phone JID, learned from webhooks so one person is one chat.
+model JidAlias {
+  id         String   @id @default(cuid())
+  instanceId String
+  lid        String
+  phoneJid   String
+  createdAt  DateTime @default(now())
+
+  @@unique([instanceId, lid])
+}
