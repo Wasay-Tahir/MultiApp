@@ -34,10 +34,39 @@ function contentBounds() {
 
 function createAccountView(account: Account): WebContentsView {
   const view = new WebContentsView({
-    webPreferences: { partition: account.partition },
+    webPreferences: {
+      partition: account.partition,
+      preload: join(__dirname, 'accountPreload.js'),
+      additionalArguments: [`--multibite-account-id=${account.id}`],
+    },
   });
   const contents = view.webContents;
   contents.setUserAgent(CHROME_UA);
+
+  // WhatsApp Web's own notifications have no idea our app hosts several
+  // accounts. Wrap the page's Notification constructor (injected into the
+  // page's own JS world, not the isolated preload world) so we can tag the
+  // title with the account and route a click back to switching to it.
+  contents.on('dom-ready', () => {
+    contents
+      .executeJavaScript(
+        `(function() {
+          if (window.__multibitePatched) return;
+          window.__multibitePatched = true;
+          var Original = window.Notification;
+          function Patched(title, options) {
+            var n = new Original(${JSON.stringify(`[${account.label}] `)} + title, options);
+            n.addEventListener('click', function () { window.__multibiteNotify.onClick(); });
+            return n;
+          }
+          Patched.prototype = Original.prototype;
+          Object.defineProperty(Patched, 'permission', { get: function () { return Original.permission; } });
+          Patched.requestPermission = Original.requestPermission.bind(Original);
+          window.Notification = Patched;
+        })();`
+      )
+      .catch(() => {});
+  });
 
   // Ask before granting notifications or mic/camera, the same way a real
   // browser would — each is asked once per account and remembered for the
@@ -159,6 +188,16 @@ ipcMain.handle('accounts:remove', (_e, id: string, partition: string) => {
 });
 ipcMain.on('accounts:activate', (_e, account: Account) => activateView(account));
 ipcMain.on('accounts:devtools', (_e, id: string) => views.get(id)?.webContents.openDevTools());
+
+ipcMain.on('notification-click', (_e, accountId: string) => {
+  if (!win || !accountId) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  // The renderer owns the sidebar's active-row UI state, so ask it to switch
+  // rather than calling activateView() directly here.
+  win.webContents.send('focus-account', accountId);
+});
 
 ipcMain.handle('permissions:get', (_e, accountId: string) => {
   const decisions = getDecisions(accountId);

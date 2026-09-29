@@ -19,4 +19,7 @@ contextBridge.exposeInMainWorld('multibite', {
       callback(payload.id, payload.count);
     });
   },
+  onFocusAccount: (callback: (id: string) => void): void => {
+    ipcRenderer.on('focus-account', (_e, id: string) => callback(id));
+  },
 });

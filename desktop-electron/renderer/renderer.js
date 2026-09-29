@@ -95,6 +95,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.multibite.onUnreadUpdate((id, count) => setUnreadBadge(id, count));
+window.multibite.onFocusAccount((id) => {
+  if (accounts.has(id)) setActive(id);
+});
 
 async function init() {
   const list = await window.multibite.listAccounts();
