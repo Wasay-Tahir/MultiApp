@@ -206,6 +206,7 @@ export function Dashboard({ user, onSignOut, onAuthRequired }: DashboardProps) {
           typing={Boolean(s.typing[chat.id])}
           agentName={s.agentName}
           accountAiMode={s.selectedInstance?.aiMode ?? 'ALL'}
+          aiEnabled={s.meta?.aiEnabled ?? false}
           canIgnore={s.canManageAccounts}
           onIgnore={() => setIgnoreTarget(chat)}
           inspectorOpen={inspectorOpen}
@@ -266,6 +267,7 @@ export function Dashboard({ user, onSignOut, onAuthRequired }: DashboardProps) {
       )}
       <AccountSettingsDialog
         instance={s.instances.find((i) => i.id === settingsId) ?? null}
+        aiEnabled={s.meta?.aiEnabled ?? false}
         onClose={() => setSettingsId(null)}
         onSaved={(inst) => s.setInstances((list) => list.map((i) => (i.id === inst.id ? inst : i)))}
         onError={s.reportError}

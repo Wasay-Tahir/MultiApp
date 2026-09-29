@@ -21,13 +21,14 @@ const MODES: { value: AiMode; title: string; description: string; icon: typeof B
 
 interface Props {
   instance: InstanceDTO | null;
+  aiEnabled: boolean;
   onClose: () => void;
   onSaved: (instance: InstanceDTO) => void;
   onError: (err: unknown, title: string) => void;
   onNotice: (title: string, body?: string) => void;
 }
 
-export function AccountSettingsDialog({ instance, onClose, onSaved, onError, onNotice }: Props) {
+export function AccountSettingsDialog({ instance, aiEnabled, onClose, onSaved, onError, onNotice }: Props) {
   const [saving, setSaving] = useState<string | null>(null);
   const [ignored, setIgnored] = useState<IgnoredContactDTO[] | null>(null);
   const [phone, setPhone] = useState('');
@@ -88,7 +89,12 @@ export function AccountSettingsDialog({ instance, onClose, onSaved, onError, onN
         {/* AI mode */}
         <section>
           <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-wa-muted">Who the AI bot answers</h3>
-          <div role="radiogroup" className="space-y-2">
+          {!aiEnabled && (
+            <p className="mb-2 rounded-lg bg-wa-warn/10 px-3 py-2 text-[12.5px] text-wa-warn">
+              The AI ordering bot is temporarily disabled for every account. These options have no effect until it's turned back on.
+            </p>
+          )}
+          <div role="radiogroup" className={cn('space-y-2', !aiEnabled && 'opacity-50')}>
             {MODES.map((m) => {
               const active = instance.aiMode === m.value;
               const Icon = m.icon;
@@ -97,10 +103,10 @@ export function AccountSettingsDialog({ instance, onClose, onSaved, onError, onN
                   key={m.value}
                   role="radio"
                   aria-checked={active}
-                  disabled={saving !== null}
+                  disabled={saving !== null || !aiEnabled}
                   onClick={() => !active && void save('mode', { aiMode: m.value })}
                   className={cn(
-                    'flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-wait',
+                    'flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed',
                     active ? 'border-wa-green bg-wa-green/10' : 'border-wa-border bg-wa-surface hover:border-wa-hover',
                   )}
                 >

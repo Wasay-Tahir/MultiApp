@@ -242,6 +242,8 @@ export interface MetaDTO {
   evolutionConfigured: boolean;
   sttConfigured: boolean;
   aiBotConfigured: boolean;
+  /** Master switch: when false, the AI bot is disabled everywhere and the dashboard should not offer AI controls. */
+  aiEnabled: boolean;
   version: string;
 }
 

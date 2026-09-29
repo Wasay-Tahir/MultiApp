@@ -289,7 +289,7 @@ async function runAiTurn(chat: Chat, instance: Instance, inbound: Message) {
 
     // Staff may have taken over while the bot was thinking — drop the reply.
     const fresh = await prisma.chat.findUnique({ where: { id: chat.id }, include: { instance: { select: { aiMode: true } } } });
-    if (!fresh?.isAiActive || fresh.instance.aiMode === 'OFF') {
+    if (!config.aiEnabled || !fresh?.isAiActive || fresh.instance.aiMode === 'OFF') {
       log.info(`chat ${chat.id} taken over during AI turn; discarding bot reply`);
       return;
     }
@@ -528,8 +528,8 @@ export async function handleInbound(instanceName: string, inbound: InboundMessag
           },
         });
       } else {
-        const contactType = await classifyContact(instance, inbound);
-        const aiOn = instance.aiMode !== 'NEW_CONTACTS' || contactType === 'NEW';
+        const contactType = config.aiEnabled ? await classifyContact(instance, inbound) : 'EXISTING';
+        const aiOn = config.aiEnabled && (instance.aiMode !== 'NEW_CONTACTS' || contactType === 'NEW');
         chat = await prisma.chat.create({
           data: {
             instanceId: instance.id,
@@ -540,7 +540,11 @@ export async function handleInbound(instanceName: string, inbound: InboundMessag
             ...(aiOn ? {} : { takeoverBy: 'Auto', takeoverAt: new Date() }),
           },
         });
-        if (!aiOn) newChatNote = 'Existing contact — sent to a human (this account only uses the AI for new contacts)';
+        if (!aiOn) {
+          newChatNote = config.aiEnabled
+            ? 'Existing contact — sent to a human (this account only uses the AI for new contacts)'
+            : null; // AI bot is disabled instance-wide; no need to explain a "new contact" rule that isn't in effect.
+        }
       }
     } else if (!inbound.fromMe && inbound.pushName && inbound.pushName !== chat.customerName) {
       chat = await prisma.chat.update({ where: { id: chat.id }, data: { customerName: inbound.pushName } });
@@ -598,8 +602,8 @@ export async function handleInbound(instanceName: string, inbound: InboundMessag
 
     const current = await prisma.chat.findUniqueOrThrow({ where: { id: chat.id } });
     const freshInstance = await prisma.instance.findUniqueOrThrow({ where: { id: instance.id } });
-    if (!current.isAiActive || freshInstance.aiMode === 'OFF') {
-      // Human takeover (or AI switched off for this account): bypass the bot and alert the dashboard.
+    if (!config.aiEnabled || !current.isAiActive || freshInstance.aiMode === 'OFF') {
+      // AI bot disabled server-wide, human takeover, or AI switched off for this account: alert the dashboard.
       await raiseHumanAlert(current, instance, message, 'TAKEOVER_MESSAGE');
       return;
     }
@@ -636,7 +640,7 @@ export async function handleCall(instanceName: string, call: InboundCall) {
   return enqueue(`${instance.id}:${call.from}`, async () => {
     let chat = await prisma.chat.findUnique({ where: { instanceId_remoteJid: { instanceId: instance.id, remoteJid: call.from } } });
     if (!chat) {
-      const aiOn = instance.aiMode === 'ALL';
+      const aiOn = config.aiEnabled && instance.aiMode === 'ALL';
       chat = await prisma.chat.create({
         data: { instanceId: instance.id, remoteJid: call.from, isAiActive: aiOn, ...(aiOn ? {} : { takeoverBy: 'Auto', takeoverAt: new Date() }) },
       });

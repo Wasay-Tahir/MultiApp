@@ -48,6 +48,7 @@ apiRouter.get('/meta', (_req, res) => {
     evolutionConfigured: !config.demoMode,
     sttConfigured: Boolean(config.STT_SERVICE_URL),
     aiBotConfigured: Boolean(config.AI_BOT_URL),
+    aiEnabled: config.aiEnabled,
     version: config.version,
   };
   res.json(meta);

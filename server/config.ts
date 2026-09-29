@@ -22,6 +22,8 @@ const EnvSchema = z.object({
 
   STT_SERVICE_URL: optionalUrl,
   STT_API_KEY: z.string().optional(),
+  /** Master switch: when false, the AI bot never runs and every chat goes straight to a human. */
+  AI_ENABLED: z.coerce.boolean().default(false),
   AI_BOT_URL: optionalUrl,
   AI_BOT_API_KEY: z.string().optional(),
   AI_BOT_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
@@ -47,6 +49,7 @@ export const config = {
   isProd: env.NODE_ENV === 'production',
   /** Demo mode = no Evolution API configured; outbound sends are recorded locally only. */
   demoMode: !env.EVO_API_URL,
+  aiEnabled: env.AI_ENABLED,
   mediaDir: path.resolve(env.MEDIA_DIR),
   corsOrigins: env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean),
   version: '1.0.0',

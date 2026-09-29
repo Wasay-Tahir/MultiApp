@@ -16,6 +16,7 @@ interface Props {
   typing: boolean;
   agentName: string;
   accountAiMode: AiMode;
+  aiEnabled: boolean;
   canIgnore: boolean;
   onIgnore: () => void;
   inspectorOpen: boolean;
@@ -26,8 +27,9 @@ interface Props {
   className?: string;
 }
 
-export function ChatView({ chat, messages, orders, loading, typing, agentName, accountAiMode, canIgnore, onIgnore, inspectorOpen, onToggleInspector, onToggleAi, onSend, onBack, className }: Props) {
+export function ChatView({ chat, messages, orders, loading, typing, agentName, accountAiMode, aiEnabled, canIgnore, onIgnore, inspectorOpen, onToggleInspector, onToggleAi, onSend, onBack, className }: Props) {
   const [draft, setDraft] = useState('');
+  const aiOff = !aiEnabled || accountAiMode === 'OFF';
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
@@ -108,10 +110,13 @@ export function ChatView({ chat, messages, orders, loading, typing, agentName, a
             )}
           </div>
         </div>
-        {accountAiMode === 'OFF' ? (
-          <span className="flex items-center gap-1.5 rounded-full bg-wa-warn/15 px-3 py-1.5 text-[12.5px] font-medium text-wa-warn" title="The AI bot is switched off for this account in its settings">
+        {aiOff ? (
+          <span
+            className="flex items-center gap-1.5 rounded-full bg-wa-warn/15 px-3 py-1.5 text-[12.5px] font-medium text-wa-warn"
+            title={aiEnabled ? 'The AI bot is switched off for this account in its settings' : 'The AI ordering bot is temporarily disabled for every account'}
+          >
             <BotOff className="size-4" />
-            <span className="hidden sm:inline">AI off for this account</span>
+            <span className="hidden sm:inline">{aiEnabled ? 'AI off for this account' : 'AI bot disabled'}</span>
           </span>
         ) : (
           <TakeoverToggle isAiActive={chat.isAiActive} onChange={onToggleAi} />
@@ -194,14 +199,14 @@ export function ChatView({ chat, messages, orders, loading, typing, agentName, a
         <div
           className={cn(
             'mb-2 flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12px]',
-            chat.isAiActive && accountAiMode !== 'OFF' ? 'bg-wa-green/10 text-wa-green' : 'bg-wa-warn/10 text-wa-warn',
+            chat.isAiActive && !aiOff ? 'bg-wa-green/10 text-wa-green' : 'bg-wa-warn/10 text-wa-warn',
           )}
         >
-          {accountAiMode === 'OFF' ? (
+          {aiOff ? (
             <>
               <BotOff className="size-4 shrink-0" />
               <span className="flex-1">
-                The AI bot is off for this account — you're replying as <b>{agentName}</b>.
+                {aiEnabled ? 'The AI bot is off for this account' : 'The AI ordering bot is temporarily disabled'} — you're replying as <b>{agentName}</b>.
               </span>
             </>
           ) : chat.isAiActive ? (
