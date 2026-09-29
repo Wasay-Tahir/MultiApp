@@ -35,7 +35,11 @@
       "createStartMenuShortcut": true
     },
     "mac": {
-      "identity": null
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "MultiBite Desktop needs microphone access so you can answer and make WhatsApp calls.",
+        "NSCameraUsageDescription": "MultiBite Desktop needs camera access for WhatsApp video calls."
+      }
     }
   }
 }

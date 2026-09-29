@@ -25,39 +25,59 @@ function createAccountView(account: Account): WebContentsView {
   const contents = view.webContents;
   contents.setUserAgent(CHROME_UA);
 
-  // Ask before granting notifications, the same way a real browser would.
-  // Deliberately notifications-only: mic/camera stay denied, since answering
-  // calls is out of scope here, just alerting on them.
+  // Ask before granting notifications or mic/camera, the same way a real
+  // browser would — each is asked once per account and remembered for the
+  // rest of this run.
   const ses = contents.session;
-  let notificationsAllowed: boolean | null = null;
+  const decisions = new Map<string, boolean>();
+
+  async function askOnce(permission: string, message: string, detail: string): Promise<boolean> {
+    if (decisions.has(permission)) return decisions.get(permission)!;
+    // Deliberately not passing `win` as the parent here: a window-modal
+    // dialog that fails to display or dismiss correctly (seen on Windows)
+    // locks the entire main window until it resolves. A standalone dialog
+    // can't do that.
+    const result = await dialog.showMessageBox({
+      type: 'question',
+      buttons: ['Allow', 'Block'],
+      defaultId: 0,
+      cancelId: 1,
+      title: 'Permission request',
+      message,
+      detail,
+    });
+    const allowed = result.response === 0;
+    decisions.set(permission, allowed);
+    return allowed;
+  }
 
   ses.setPermissionRequestHandler(async (_wc, permission, callback) => {
-    if (permission !== 'notifications') {
-      callback(false);
+    if (permission === 'notifications') {
+      callback(
+        await askOnce(
+          permission,
+          'web.whatsapp.com wants to send notifications',
+          `Allow desktop notifications for new messages and calls on "${account.label}"?`
+        )
+      );
       return;
     }
-    if (notificationsAllowed === null) {
-      // Deliberately not passing `win` as the parent here: a window-modal
-      // dialog that fails to display or dismiss correctly (seen on Windows)
-      // locks the entire main window until it resolves. A standalone dialog
-      // can't do that.
-      const result = await dialog.showMessageBox({
-        type: 'question',
-        buttons: ['Allow', 'Block'],
-        defaultId: 0,
-        cancelId: 1,
-        title: 'Notification permission',
-        message: 'web.whatsapp.com wants to send notifications',
-        detail: `Allow desktop notifications for new messages and calls on "${account.label}"?`,
-      });
-      notificationsAllowed = result.response === 0;
+    if (permission === 'media') {
+      callback(
+        await askOnce(
+          permission,
+          'web.whatsapp.com wants to use your microphone and camera',
+          `Allow "${account.label}" to access your mic/camera for WhatsApp calls?`
+        )
+      );
+      return;
     }
-    callback(notificationsAllowed);
+    callback(false);
   });
 
   ses.setPermissionCheckHandler((_wc, permission) => {
-    if (permission !== 'notifications') return false;
-    return notificationsAllowed ?? false;
+    if (permission !== 'notifications' && permission !== 'media') return false;
+    return decisions.get(permission) ?? false;
   });
 
   contents.on('page-title-updated', (_e, title) => {
