@@ -98,7 +98,7 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    .account-row .remove {
+    .account-row .icon-btn {
       opacity: 0;
       font-size: 12px;
       padding: 3px 7px;
@@ -106,8 +106,9 @@
       border-radius: 6px;
       transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
-    .account-row:hover .remove { opacity: 0.6; }
-    .account-row .remove:hover { opacity: 1 !important; color: #ff8a8a; background: rgba(255, 90, 90, 0.12); }
+    .account-row:hover .icon-btn { opacity: 0.6; }
+    .account-row .icon-btn:hover { opacity: 1 !important; background: rgba(255, 255, 255, 0.1); }
+    .account-row .remove:hover { color: #ff8a8a; background: rgba(255, 90, 90, 0.12) !important; }
 
     #addBtn {
       margin: 10px;
@@ -145,8 +146,8 @@
       backdrop-filter: blur(8px);
     }
 
-    /* --- Glass dialog --- */
-    dialog#addDialog {
+    /* --- Glass dialog (shared) --- */
+    dialog.glass-dialog {
       background: rgba(31, 44, 52, 0.75);
       backdrop-filter: blur(28px) saturate(180%);
       -webkit-backdrop-filter: blur(28px) saturate(180%);
@@ -158,7 +159,7 @@
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
       animation: dialogIn 0.18s ease-out;
     }
-    dialog#addDialog::backdrop {
+    dialog.glass-dialog::backdrop {
       background: rgba(0, 0, 0, 0.45);
       backdrop-filter: blur(3px);
     }
@@ -167,9 +168,9 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    dialog#addDialog h2 { margin: 0 0 4px; font-size: 16px; }
-    dialog#addDialog p { margin: 0 0 14px; font-size: 12.5px; color: #a9b6bd; }
-    dialog#addDialog input {
+    dialog.glass-dialog h2 { margin: 0 0 4px; font-size: 16px; }
+    dialog.glass-dialog p { margin: 0 0 14px; font-size: 12.5px; color: #a9b6bd; }
+    dialog.glass-dialog input {
       width: 100%;
       padding: 10px;
       border-radius: 8px;
@@ -180,13 +181,13 @@
       margin-bottom: 16px;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    dialog#addDialog input:focus {
+    dialog.glass-dialog input:focus {
       outline: none;
       border-color: rgba(0, 217, 165, 0.6);
       box-shadow: 0 0 0 3px rgba(0, 217, 165, 0.15);
     }
-    dialog#addDialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
-    dialog#addDialog button {
+    dialog.glass-dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    dialog.glass-dialog button {
       padding: 8px 16px;
       border-radius: 8px;
       border: none;
@@ -194,10 +195,51 @@
       cursor: pointer;
       transition: transform 0.12s ease, filter 0.12s ease;
     }
-    dialog#addDialog button:hover { filter: brightness(1.1); transform: translateY(-1px); }
-    dialog#addDialog button:active { transform: translateY(0) scale(0.96); }
-    dialog#addDialog button[value="cancel"] { background: rgba(255, 255, 255, 0.08); color: #e9edef; }
-    dialog#addDialog button[value="add"] { background: linear-gradient(135deg, #00d9a5, #00a884); color: #05231d; }
+    dialog.glass-dialog button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    dialog.glass-dialog button:active { transform: translateY(0) scale(0.96); }
+    dialog.glass-dialog button[value="cancel"] { background: rgba(255, 255, 255, 0.08); color: #e9edef; }
+    dialog.glass-dialog button[value="add"], dialog.glass-dialog button[value="close"] {
+      background: linear-gradient(135deg, #00d9a5, #00a884);
+      color: #05231d;
+    }
+
+    /* --- Permissions panel --- */
+    .perm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .perm-row:last-of-type { border-bottom: none; }
+    .perm-row .perm-label { font-size: 13.5px; }
+    .perm-row .perm-desc { font-size: 11.5px; color: #8696a0; margin-top: 2px; }
+
+    .toggle { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle .track {
+      position: absolute; inset: 0; cursor: pointer;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .toggle .track::before {
+      content: '';
+      position: absolute;
+      height: 18px; width: 18px;
+      left: 2px; bottom: 2px;
+      background: #e9edef;
+      border-radius: 50%;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+    .toggle input:checked + .track {
+      background: linear-gradient(135deg, #00d9a5, #00a884);
+      border-color: rgba(0, 230, 180, 0.5);
+      box-shadow: 0 0 10px rgba(0, 217, 165, 0.4);
+    }
+    .toggle input:checked + .track::before { transform: translateX(18px); }
   </style>
 </head>
 <body>
@@ -211,7 +253,7 @@
       <div id="empty">Add an account to open WhatsApp Web</div>
     </div>
   </div>
-  <dialog id="addDialog">
+  <dialog id="addDialog" class="glass-dialog">
     <form method="dialog">
       <h2>New account</h2>
       <p>Account name (e.g. Downtown location):</p>
@@ -219,6 +261,35 @@
       <div class="actions">
         <button value="cancel">Cancel</button>
         <button id="addDialogSubmit" value="add">Add</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="permsDialog" class="glass-dialog">
+    <form method="dialog">
+      <h2>Permissions</h2>
+      <p id="permsAccountLabel"></p>
+      <div class="perm-row">
+        <div>
+          <div class="perm-label">🔔 Notifications</div>
+          <div class="perm-desc">New messages and calls</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="permNotifications" />
+          <span class="track"></span>
+        </label>
+      </div>
+      <div class="perm-row">
+        <div>
+          <div class="perm-label">🎤 Microphone &amp; 📷 Camera</div>
+          <div class="perm-desc">Needed to answer WhatsApp calls</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="permMedia" />
+          <span class="track"></span>
+        </label>
+      </div>
+      <div class="actions">
+        <button value="close">Done</button>
       </div>
     </form>
   </dialog>

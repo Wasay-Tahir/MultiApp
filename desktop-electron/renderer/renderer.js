@@ -52,8 +52,18 @@ function renderRow(account) {
   badge.style.display = 'none';
   row.appendChild(badge);
 
+  const perms = document.createElement('span');
+  perms.className = 'icon-btn perms';
+  perms.textContent = '🔒';
+  perms.title = 'Permissions';
+  perms.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openPermsDialog(account);
+  });
+  row.appendChild(perms);
+
   const remove = document.createElement('span');
-  remove.className = 'remove';
+  remove.className = 'icon-btn remove';
   remove.textContent = '✕';
   remove.title = 'Remove account';
   remove.addEventListener('click', async (e) => {
@@ -112,6 +122,34 @@ addDialog.addEventListener('close', async () => {
   const account = await window.multibite.addAccount(label);
   renderRow(account);
   setActive(account.id);
+});
+
+const permsDialog = document.getElementById('permsDialog');
+const permsAccountLabel = document.getElementById('permsAccountLabel');
+const permNotifications = document.getElementById('permNotifications');
+const permMedia = document.getElementById('permMedia');
+let permsAccountId = null;
+
+async function openPermsDialog(account) {
+  permsAccountId = account.id;
+  permsAccountLabel.textContent = account.label;
+  const current = await window.multibite.getPermissions(account.id);
+  permNotifications.checked = current.notifications;
+  permMedia.checked = current.media;
+  window.multibite.hideActiveView();
+  permsDialog.showModal();
+}
+
+permNotifications.addEventListener('change', () => {
+  if (permsAccountId) window.multibite.setPermission(permsAccountId, 'notifications', permNotifications.checked);
+});
+permMedia.addEventListener('change', () => {
+  if (permsAccountId) window.multibite.setPermission(permsAccountId, 'media', permMedia.checked);
+});
+
+permsDialog.addEventListener('close', () => {
+  window.multibite.restoreActiveView();
+  permsAccountId = null;
 });
 
 init();

@@ -12,6 +12,20 @@ let win: BrowserWindow | null = null;
 const views = new Map<string, WebContentsView>();
 let activeId: string | null = null;
 
+// Per-account permission decisions, keyed by account id then permission name
+// ('notifications' | 'media'). Lives independently of whether that account's
+// view has been created yet, so the Permissions panel can read/set it before
+// the account is ever activated.
+const permissionState = new Map<string, Map<string, boolean>>();
+function getDecisions(accountId: string): Map<string, boolean> {
+  let m = permissionState.get(accountId);
+  if (!m) {
+    m = new Map();
+    permissionState.set(accountId, m);
+  }
+  return m;
+}
+
 function contentBounds() {
   if (!win) return { x: SIDEBAR_WIDTH, y: 0, width: 0, height: 0 };
   const { width, height } = win.getContentBounds();
@@ -29,7 +43,7 @@ function createAccountView(account: Account): WebContentsView {
   // browser would — each is asked once per account and remembered for the
   // rest of this run.
   const ses = contents.session;
-  const decisions = new Map<string, boolean>();
+  const decisions = getDecisions(account.id);
 
   async function askOnce(permission: string, message: string, detail: string): Promise<boolean> {
     if (decisions.has(permission)) return decisions.get(permission)!;
@@ -139,11 +153,23 @@ ipcMain.handle('accounts:remove', (_e, id: string, partition: string) => {
     views.delete(id);
   }
   if (activeId === id) activeId = null;
+  permissionState.delete(id);
   session.fromPartition(partition).clearStorageData().catch(() => {});
   return updated;
 });
 ipcMain.on('accounts:activate', (_e, account: Account) => activateView(account));
 ipcMain.on('accounts:devtools', (_e, id: string) => views.get(id)?.webContents.openDevTools());
+
+ipcMain.handle('permissions:get', (_e, accountId: string) => {
+  const decisions = getDecisions(accountId);
+  return {
+    notifications: decisions.get('notifications') ?? false,
+    media: decisions.get('media') ?? false,
+  };
+});
+ipcMain.on('permissions:set', (_e, accountId: string, permission: string, value: boolean) => {
+  getDecisions(accountId).set(permission, value);
+});
 
 // The active account's WebContentsView is a native layer on top of the
 // window, outside the host page's own DOM stacking — an HTML <dialog> in the
