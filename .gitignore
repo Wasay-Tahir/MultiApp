@@ -9,3 +9,8 @@ storage/
 
 # Browser-check output from the diagram tool
 docs/*.visual-check.*
+
+# Desktop app build output
+desktop-electron/release
+bin/
+obj/

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>MultiBite Desktop</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0b141a; color: #e9edef; }
+    #app { display: flex; height: 100%; }
+    #sidebar { width: 230px; flex-shrink: 0; background: #111b21; border-right: 1px solid #222d34; display: flex; flex-direction: column; }
+    #sidebar h1 { font-size: 14px; padding: 14px; margin: 0; border-bottom: 1px solid #222d34; }
+    #accounts { flex: 1; overflow-y: auto; }
+    .account-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #182229; }
+    .account-row:hover { background: #182229; }
+    .account-row.active { background: #005c4b; }
+    .account-row .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .account-row .badge { flex-shrink: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #00a884; color: #05231d; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; margin-left: 6px; }
+    .account-row .remove { opacity: 0.5; font-size: 12px; padding: 2px 6px; }
+    .account-row .remove:hover { opacity: 1; color: #ff6b6b; }
+    #addBtn { margin: 10px 14px; padding: 8px; background: #00a884; border: none; border-radius: 6px; color: #05231d; font-weight: 600; cursor: pointer; }
+    #content { flex: 1; position: relative; }
+    #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8696a0; font-size: 14px; }
+    dialog#addDialog { background: #1f2c34; color: #e9edef; border: none; border-radius: 10px; padding: 20px; width: 280px; }
+    dialog#addDialog::backdrop { background: rgba(0,0,0,0.5); }
+    dialog#addDialog h2 { margin: 0 0 4px; font-size: 15px; }
+    dialog#addDialog p { margin: 0 0 12px; font-size: 12.5px; color: #8696a0; }
+    dialog#addDialog input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #2a3942; background: #111b21; color: #e9edef; font-size: 14px; margin-bottom: 14px; }
+    dialog#addDialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    dialog#addDialog button { padding: 7px 14px; border-radius: 6px; border: none; font-weight: 600; cursor: pointer; }
+    dialog#addDialog button[value="cancel"] { background: #2a3942; color: #e9edef; }
+    dialog#addDialog button[value="add"] { background: #00a884; color: #05231d; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="sidebar">
+      <h1>MultiBite Desktop</h1>
+      <div id="accounts"></div>
+      <button id="addBtn">+ Add account</button>
+    </div>
+    <div id="content">
+      <div id="empty">Add an account to open WhatsApp Web</div>
+    </div>
+  </div>
+  <dialog id="addDialog">
+    <form method="dialog">
+      <h2>New account</h2>
+      <p>Account name (e.g. Downtown location):</p>
+      <input id="addDialogInput" type="text" autofocus />
+      <div class="actions">
+        <button value="cancel">Cancel</button>
+        <button id="addDialogSubmit" value="add">Add</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="renderer.js"></script>
+</body>
+</html>

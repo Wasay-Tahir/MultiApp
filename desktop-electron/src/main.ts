@@ -1,0 +1,134 @@
+import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron';
+import { join } from 'node:path';
+import { Account, addAccount, listAccounts, removeAccount } from './store';
+
+const CHROME_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+
+// Must match #sidebar's width in renderer/index.html.
+const SIDEBAR_WIDTH = 230;
+
+let win: BrowserWindow | null = null;
+const views = new Map<string, WebContentsView>();
+let activeId: string | null = null;
+
+function contentBounds() {
+  if (!win) return { x: SIDEBAR_WIDTH, y: 0, width: 0, height: 0 };
+  const { width, height } = win.getContentBounds();
+  return { x: SIDEBAR_WIDTH, y: 0, width: Math.max(0, width - SIDEBAR_WIDTH), height };
+}
+
+function createAccountView(account: Account): WebContentsView {
+  const view = new WebContentsView({
+    webPreferences: { partition: account.partition },
+  });
+  const contents = view.webContents;
+  contents.setUserAgent(CHROME_UA);
+
+  // Ask before granting notifications, the same way a real browser would.
+  // Deliberately notifications-only: mic/camera stay denied, since answering
+  // calls is out of scope here, just alerting on them.
+  const ses = contents.session;
+  let notificationsAllowed: boolean | null = null;
+
+  ses.setPermissionRequestHandler(async (_wc, permission, callback) => {
+    if (permission !== 'notifications') {
+      callback(false);
+      return;
+    }
+    if (notificationsAllowed === null) {
+      const result = await dialog.showMessageBox(win!, {
+        type: 'question',
+        buttons: ['Allow', 'Block'],
+        defaultId: 0,
+        cancelId: 1,
+        title: 'Notification permission',
+        message: 'web.whatsapp.com wants to send notifications',
+        detail: `Allow desktop notifications for new messages and calls on "${account.label}"?`,
+      });
+      notificationsAllowed = result.response === 0;
+    }
+    callback(notificationsAllowed);
+  });
+
+  ses.setPermissionCheckHandler((_wc, permission) => {
+    if (permission !== 'notifications') return false;
+    return notificationsAllowed ?? false;
+  });
+
+  contents.on('page-title-updated', (_e, title) => {
+    const match = title.match(/^\((\d+)\)/);
+    const count = match ? parseInt(match[1], 10) : 0;
+    win?.webContents.send('unread-update', { id: account.id, count });
+  });
+
+  contents.loadURL('https://web.whatsapp.com');
+  return view;
+}
+
+function activateView(account: Account) {
+  if (!win) return;
+
+  if (activeId && activeId !== account.id) {
+    const previous = views.get(activeId);
+    if (previous) win.contentView.removeChildView(previous);
+  }
+
+  let view = views.get(account.id);
+  if (!view) {
+    view = createAccountView(account);
+    views.set(account.id, view);
+  }
+
+  view.setBounds(contentBounds());
+  win.contentView.addChildView(view);
+  activeId = account.id;
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    title: 'MultiBite Desktop',
+    webPreferences: {
+      preload: join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+
+  win.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
+
+  win.on('resize', () => {
+    if (activeId) views.get(activeId)?.setBounds(contentBounds());
+  });
+}
+
+ipcMain.handle('accounts:list', () => listAccounts());
+ipcMain.handle('accounts:add', (_e, label: string) => addAccount(label));
+ipcMain.handle('accounts:remove', (_e, id: string, partition: string) => {
+  const updated = removeAccount(id);
+  const view = views.get(id);
+  if (view) {
+    win?.contentView.removeChildView(view);
+    views.delete(id);
+  }
+  if (activeId === id) activeId = null;
+  session.fromPartition(partition).clearStorageData().catch(() => {});
+  return updated;
+});
+ipcMain.on('accounts:activate', (_e, account: Account) => activateView(account));
+ipcMain.on('accounts:devtools', (_e, id: string) => views.get(id)?.webContents.openDevTools());
+
+app.whenReady().then(() => {
+  createWindow();
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
