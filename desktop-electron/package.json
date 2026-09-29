@@ -7,12 +7,35 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "npm run build && electron .",
-    "dev": "npm run build && electron . --dev"
+    "dev": "npm run build && electron . --dev",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:mac": "npm run build && electron-builder --mac dir"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
     "@types/node": "^20.19.0",
     "electron": "^43.7.5",
+    "electron-builder": "^26.15.3",
     "typescript": "^5.6.3"
+  },
+  "build": {
+    "appId": "com.multibite.desktop",
+    "productName": "MultiBite Desktop",
+    "files": ["dist/**/*", "renderer/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "identity": null
+    }
   }
 }
