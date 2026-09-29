@@ -2,9 +2,17 @@ const accountsEl = document.getElementById('accounts');
 const emptyEl = document.getElementById('empty');
 const addBtn = document.getElementById('addBtn');
 
+const MAX_ACCOUNTS = 10;
+
 const accounts = new Map();
 const rows = new Map();
 let activeId = null;
+
+function updateAddButtonState() {
+  const atLimit = accounts.size >= MAX_ACCOUNTS;
+  addBtn.disabled = atLimit;
+  addBtn.textContent = atLimit ? `Limit reached (${MAX_ACCOUNTS})` : '+ Add account';
+}
 
 function setUnreadBadge(id, count) {
   const row = rows.get(id);
@@ -55,6 +63,7 @@ function renderRow(account) {
     row.remove();
     rows.delete(account.id);
     accounts.delete(account.id);
+    updateAddButtonState();
     if (activeId === account.id) setActive(null);
   });
   row.appendChild(remove);
@@ -63,6 +72,7 @@ function renderRow(account) {
 
   accountsEl.appendChild(row);
   rows.set(account.id, row);
+  updateAddButtonState();
 }
 
 // WhatsApp Web doesn't get a right-click "Inspect" menu like a real browser
@@ -86,6 +96,7 @@ const addDialog = document.getElementById('addDialog');
 const addDialogInput = document.getElementById('addDialogInput');
 
 addBtn.addEventListener('click', () => {
+  if (accounts.size >= MAX_ACCOUNTS) return;
   // The active account's content is a native view layered above the host
   // page, so this dialog would otherwise render underneath it.
   window.multibite.hideActiveView();
