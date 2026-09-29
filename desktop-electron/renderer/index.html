@@ -5,31 +5,199 @@
   <title>MultiBite Desktop</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0b141a; color: #e9edef; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #e9edef;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(0, 168, 132, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(37, 129, 184, 0.25), transparent 50%),
+        radial-gradient(circle at 30% 90%, rgba(0, 168, 132, 0.18), transparent 50%),
+        linear-gradient(160deg, #0b141a 0%, #0d1b1f 45%, #0b141a 100%);
+      background-attachment: fixed;
+    }
+
     #app { display: flex; height: 100%; }
-    #sidebar { width: 230px; flex-shrink: 0; background: #111b21; border-right: 1px solid #222d34; display: flex; flex-direction: column; }
-    #sidebar h1 { font-size: 14px; padding: 14px; margin: 0; border-bottom: 1px solid #222d34; }
-    #accounts { flex: 1; overflow-y: auto; }
-    .account-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #182229; }
-    .account-row:hover { background: #182229; }
-    .account-row.active { background: #005c4b; }
-    .account-row .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .account-row .badge { flex-shrink: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #00a884; color: #05231d; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; margin-left: 6px; }
-    .account-row .remove { opacity: 0.5; font-size: 12px; padding: 2px 6px; }
-    .account-row .remove:hover { opacity: 1; color: #ff6b6b; }
-    #addBtn { margin: 10px 14px; padding: 8px; background: #00a884; border: none; border-radius: 6px; color: #05231d; font-weight: 600; cursor: pointer; }
-    #addBtn:disabled { background: #2a3942; color: #8696a0; cursor: not-allowed; }
+
+    /* --- Glass sidebar --- */
+    #sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(17, 27, 33, 0.55);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+    }
+
+    #sidebar h1 {
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 18px 16px 14px;
+      margin: 0;
+      letter-spacing: 0.2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: linear-gradient(90deg, #6ee7c4, #67c6ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    #accounts { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    #accounts::-webkit-scrollbar { width: 6px; }
+    #accounts::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+
+    .account-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .account-row:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+    .account-row:active { transform: translateY(0) scale(0.98); }
+    .account-row.active {
+      background: linear-gradient(135deg, rgba(0, 168, 132, 0.35), rgba(0, 92, 75, 0.35));
+      border-color: rgba(0, 230, 180, 0.4);
+      box-shadow: 0 0 0 1px rgba(0, 230, 180, 0.2), 0 8px 20px rgba(0, 168, 132, 0.25);
+    }
+
+    .account-row .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+
+    .account-row .badge {
+      flex-shrink: 0;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 9.5px;
+      background: linear-gradient(135deg, #00d9a5, #00a884);
+      color: #05231d;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 19px;
+      text-align: center;
+      margin-left: 6px;
+      box-shadow: 0 0 10px rgba(0, 217, 165, 0.6);
+      animation: badgePop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes badgePop {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .account-row .remove {
+      opacity: 0;
+      font-size: 12px;
+      padding: 3px 7px;
+      margin-left: 4px;
+      border-radius: 6px;
+      transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .account-row:hover .remove { opacity: 0.6; }
+    .account-row .remove:hover { opacity: 1 !important; color: #ff8a8a; background: rgba(255, 90, 90, 0.12); }
+
+    #addBtn {
+      margin: 10px;
+      padding: 11px;
+      background: linear-gradient(135deg, #00d9a5, #00a884);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      color: #05231d;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 168, 132, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    #addBtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0, 168, 132, 0.45); filter: brightness(1.05); }
+    #addBtn:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+    #addBtn:disabled {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.08);
+      color: #8696a0;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
     #content { flex: 1; position: relative; }
-    #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8696a0; font-size: 14px; }
-    dialog#addDialog { background: #1f2c34; color: #e9edef; border: none; border-radius: 10px; padding: 20px; width: 280px; }
-    dialog#addDialog::backdrop { background: rgba(0,0,0,0.5); }
-    dialog#addDialog h2 { margin: 0 0 4px; font-size: 15px; }
-    dialog#addDialog p { margin: 0 0 12px; font-size: 12.5px; color: #8696a0; }
-    dialog#addDialog input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #2a3942; background: #111b21; color: #e9edef; font-size: 14px; margin-bottom: 14px; }
+    #empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8696a0;
+      font-size: 14px;
+      background: rgba(11, 20, 26, 0.4);
+      backdrop-filter: blur(8px);
+    }
+
+    /* --- Glass dialog --- */
+    dialog#addDialog {
+      background: rgba(31, 44, 52, 0.75);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      color: #e9edef;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 22px;
+      width: 300px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      animation: dialogIn 0.18s ease-out;
+    }
+    dialog#addDialog::backdrop {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(3px);
+    }
+    @keyframes dialogIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    dialog#addDialog h2 { margin: 0 0 4px; font-size: 16px; }
+    dialog#addDialog p { margin: 0 0 14px; font-size: 12.5px; color: #a9b6bd; }
+    dialog#addDialog input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.25);
+      color: #e9edef;
+      font-size: 14px;
+      margin-bottom: 16px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    dialog#addDialog input:focus {
+      outline: none;
+      border-color: rgba(0, 217, 165, 0.6);
+      box-shadow: 0 0 0 3px rgba(0, 217, 165, 0.15);
+    }
     dialog#addDialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
-    dialog#addDialog button { padding: 7px 14px; border-radius: 6px; border: none; font-weight: 600; cursor: pointer; }
-    dialog#addDialog button[value="cancel"] { background: #2a3942; color: #e9edef; }
-    dialog#addDialog button[value="add"] { background: #00a884; color: #05231d; }
+    dialog#addDialog button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    dialog#addDialog button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    dialog#addDialog button:active { transform: translateY(0) scale(0.96); }
+    dialog#addDialog button[value="cancel"] { background: rgba(255, 255, 255, 0.08); color: #e9edef; }
+    dialog#addDialog button[value="add"] { background: linear-gradient(135deg, #00d9a5, #00a884); color: #05231d; }
   </style>
 </head>
 <body>
