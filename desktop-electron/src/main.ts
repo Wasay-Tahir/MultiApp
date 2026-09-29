@@ -149,9 +149,24 @@ if (process.platform === 'win32') {
   app.setAppUserModelId('com.multibite.desktop');
 }
 
-app.whenReady().then(() => {
-  createWindow();
-});
+// Without this, every launch (double-clicking the shortcut again, a stray
+// second install run, etc.) spawns a whole separate Electron process tree
+// instead of focusing the existing window — the resource usage adds up fast.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    createWindow();
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
