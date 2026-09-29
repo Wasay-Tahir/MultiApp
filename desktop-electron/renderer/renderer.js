@@ -86,12 +86,16 @@ const addDialog = document.getElementById('addDialog');
 const addDialogInput = document.getElementById('addDialogInput');
 
 addBtn.addEventListener('click', () => {
+  // The active account's content is a native view layered above the host
+  // page, so this dialog would otherwise render underneath it.
+  window.multibite.hideActiveView();
   addDialogInput.value = '';
   addDialog.showModal();
   addDialogInput.focus();
 });
 
 addDialog.addEventListener('close', async () => {
+  window.multibite.restoreActiveView();
   if (addDialog.returnValue !== 'add') return;
   const label = addDialogInput.value;
   const account = await window.multibite.addAccount(label);

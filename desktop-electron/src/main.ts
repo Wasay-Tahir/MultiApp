@@ -125,6 +125,23 @@ ipcMain.handle('accounts:remove', (_e, id: string, partition: string) => {
 ipcMain.on('accounts:activate', (_e, account: Account) => activateView(account));
 ipcMain.on('accounts:devtools', (_e, id: string) => views.get(id)?.webContents.openDevTools());
 
+// The active account's WebContentsView is a native layer on top of the
+// window, outside the host page's own DOM stacking — an HTML <dialog> in the
+// host page can't render above it. Hide it while a host-page dialog is open.
+ipcMain.on('accounts:hide-active', () => {
+  if (!win || !activeId) return;
+  const view = views.get(activeId);
+  if (view) win.contentView.removeChildView(view);
+});
+ipcMain.on('accounts:restore-active', () => {
+  if (!win || !activeId) return;
+  const view = views.get(activeId);
+  if (view) {
+    view.setBounds(contentBounds());
+    win.contentView.addChildView(view);
+  }
+});
+
 // Windows ties toast notifications to a registered AppUserModelID — without
 // this, a portable/unregistered .exe won't show them at all (same root cause
 // class as the unregistered-app notification failure we hit on macOS).
