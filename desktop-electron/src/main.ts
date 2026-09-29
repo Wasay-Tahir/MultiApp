@@ -37,7 +37,11 @@ function createAccountView(account: Account): WebContentsView {
       return;
     }
     if (notificationsAllowed === null) {
-      const result = await dialog.showMessageBox(win!, {
+      // Deliberately not passing `win` as the parent here: a window-modal
+      // dialog that fails to display or dismiss correctly (seen on Windows)
+      // locks the entire main window until it resolves. A standalone dialog
+      // can't do that.
+      const result = await dialog.showMessageBox({
         type: 'question',
         buttons: ['Allow', 'Block'],
         defaultId: 0,
@@ -120,6 +124,13 @@ ipcMain.handle('accounts:remove', (_e, id: string, partition: string) => {
 });
 ipcMain.on('accounts:activate', (_e, account: Account) => activateView(account));
 ipcMain.on('accounts:devtools', (_e, id: string) => views.get(id)?.webContents.openDevTools());
+
+// Windows ties toast notifications to a registered AppUserModelID — without
+// this, a portable/unregistered .exe won't show them at all (same root cause
+// class as the unregistered-app notification failure we hit on macOS).
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.multibite.desktop');
+}
 
 app.whenReady().then(() => {
   createWindow();
