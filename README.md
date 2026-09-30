@@ -1,15 +1,58 @@
 # MultiBite
 
-**MultiBite** is a centralized dashboard and integration middleware for running up to **10 WhatsApp restaurant numbers** at once through [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation).
+This repository has two independent ways to manage multiple WhatsApp restaurant numbers:
+
+- **[MultiBite Desktop](#multibite-desktop)** (`desktop-electron/`) — a desktop app that opens several real, isolated WhatsApp Web sessions in one window. No backend, no server to run — this is the actively used approach.
+- **MultiBite web app** (`server/` + `src/`) — the original browser dashboard and integration middleware, built around [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation). Kept in the repo, not actively developed further.
+
+## MultiBite Desktop
+
+A desktop app (macOS + Windows) that embeds `web.whatsapp.com` once per account, each with its own isolated, persistent session — like having several browser profiles, but in one window with a single sidebar to switch between them.
+
+- 🔒 **Isolated sessions** — each account gets its own `WebContentsView` and session partition. Logins, cookies and local storage never cross accounts.
+- 🔔 **Real desktop notifications** — new messages trigger native OS notification banners, tagged with the account name (`[Downtown location] ...`), that focus the window and switch to the right account when clicked.
+- 📞 **Calls** — incoming calls show WhatsApp's own call card; microphone/camera access can be granted per account to actually answer them.
+- 🔐 **Per-account permissions panel** — a lock icon on each account lets you see and toggle notification/mic/camera access directly, instead of only reacting to WhatsApp's own prompts.
+- 🔟 **Up to 10 accounts**, all kept live at once so background badges and notifications work for every account, not just the one you're viewing.
+
+![MultiBite Desktop architecture](docs/architecture-desktop.png)
+
+The Electron **main process** (`desktop-electron/src/main.ts`) owns one `WebContentsView` per account and persists the account list to `accounts.json`. WhatsApp Web's own `Notification` API is wrapped (via a script injected into each account's page) to prefix the title with the account name and route a click back through IPC to focus the window and switch accounts. The renderer (`renderer/`) is a small, framework-free glassmorphism-styled UI — just the sidebar, an add-account dialog, and a permissions dialog.
+
+The interactive version of this diagram is [`docs/architecture-desktop.html`](docs/architecture-desktop.html) (download and open in a browser); its source is [`docs/architecture-desktop.json`](docs/architecture-desktop.json).
+
+### Running MultiBite Desktop
+
+```bash
+cd desktop-electron
+npm install
+npm run start          # build + launch for development
+```
+
+### Building an installer
+
+```bash
+cd desktop-electron
+npm run dist:mac        # portable macOS .app (via @electron/packager under the hood for signing flexibility)
+npm run dist:win        # Windows installer (NSIS, via electron-builder) — also builds fine cross-platform from macOS
+```
+
+Windows builds need Node ≥ 22 on the machine actually running the build step (Electron's own installer/build tooling requires it), even though the app itself runs fine on older Windows.
+
+---
+
+## MultiBite web app
+
+A centralized dashboard and integration middleware for running up to **10 WhatsApp restaurant numbers** at once through [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation).
 
 - 📥 **Webhook bridge**: receives `MESSAGES_UPSERT`, `CONNECTION_UPDATE` and `QRCODE_UPDATED` from Evolution API.
 - 🎤 **Voice notes → text**: downloads `.ogg`/`.opus` voice notes, sends them through your existing STT service, and attaches the transcript.
-- 🤖 **AI ordering bot**: forwards each message to your existing bot (`POST /ai/chat`), sends the reply back over WhatsApp, and captures the structured order.
+- 🤖 **AI ordering bot**: forwards each message to your existing bot (`POST /ai/chat`), sends the reply back over WhatsApp, and captures the structured order. Disabled by default — see `AI_ENABLED` below.
 - 🙋 **Human-in-the-loop**: a per-chat **AI Bot Active / Human Takeover** switch. During a takeover the bot is bypassed, the dashboard plays a sound and shows a desktop alert, and staff reply manually.
 - 🧾 **Order Inspector**: items, address and totals, plus a status pipeline `PENDING_CONFIRMATION → SENT_TO_KITCHEN → OUT_FOR_DELIVERY → COMPLETED`.
 - ⚡ **Real-time** over Socket.io, in a WhatsApp dark theme (`#0b141a`, `#1f2c34`, `#00a884`).
 
-## Architecture
+### Architecture
 
 ![MultiBite architecture](docs/architecture.png)
 
@@ -261,6 +304,12 @@ All routes live under `/api` and need a signed-in session. The exceptions are `/
 ## Project structure
 
 ```
+desktop-electron/src/main.ts        Electron main process: window, per-account WebContentsView, permissions, notifications
+desktop-electron/src/preload.ts     contextBridge API exposed to the sidebar renderer
+desktop-electron/src/accountPreload.ts  IPC bridge injected into each account's WhatsApp Web page
+desktop-electron/src/store.ts       accounts.json persistence
+desktop-electron/renderer/          Sidebar UI: index.html + renderer.js (no framework)
+
 shared/types.ts            Data models shared by server and client (instances, messages, transcripts, orders, socket events)
 server/server.ts           Express + Socket.io bootstrap, security headers, static hosting, state reconciler
 server/webhook/            Evolution webhook router + payload parser

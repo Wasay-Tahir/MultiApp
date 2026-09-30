@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MultiBite Desktop architecture",
+    "output": "architecture-desktop.html",
+    "quality_profile": "showcase",
+    "viewBox": [1160, 660],
+    "repository": {
+      "url": "https://tbclabs.cherryberrycloud.com/Abdul_wasay_Android/multi-whatsapp.git",
+      "link_mode": "local-only",
+      "revision": "4c07dbdcb18d92df4946df732eeea6ecdb3fe38a"
+    }
+  },
+  "components": [
+    { "id": "staff", "type": "external", "label": "Restaurant staff", "sublabel": "one laptop, several numbers", "pos": [40, 300], "size": [150, 64] },
+    { "id": "app", "type": "backend", "label": "MultiBite Desktop", "sublabel": "Electron main process", "pos": [270, 300], "size": [170, 64], "tag": "no backend server", "sources": [{ "path": "desktop-electron/src/main.ts" }] },
+    { "id": "views", "type": "frontend", "label": "Account views", "sublabel": "WebContentsView × N", "pos": [520, 300], "size": [170, 64], "tag": "isolated session per account", "sources": [{ "path": "desktop-electron/src/main.ts", "label": "createAccountView" }] },
+    { "id": "whatsapp", "type": "external", "label": "WhatsApp Web", "sublabel": "web.whatsapp.com", "pos": [780, 300], "size": [160, 64] },
+    { "id": "store", "type": "database", "label": "accounts.json", "sublabel": "label · partition · id", "pos": [270, 470], "size": [170, 64], "sources": [{ "path": "desktop-electron/src/store.ts" }] },
+    { "id": "permissions", "type": "security", "label": "Permission dialogs", "sublabel": "notifications · mic/camera", "pos": [520, 110], "size": [170, 64], "sources": [{ "path": "desktop-electron/src/main.ts", "label": "setPermissionRequestHandler" }] },
+    { "id": "notifications", "type": "cloud", "label": "OS notifications", "sublabel": "macOS / Windows toasts", "pos": [780, 470], "size": [170, 64], "sources": [{ "path": "desktop-electron/src/accountPreload.ts" }] }
+  ],
+  "connections": [
+    { "id": "staff-sidebar", "from": "staff", "to": "app", "label": "sidebar: add, switch, remove", "variant": "emphasis", "labelDy": 56 },
+    { "id": "app-creates-view", "from": "app", "to": "views", "label": "one WebContentsView per account", "variant": "emphasis", "labelDy": 56 },
+    { "id": "view-loads-wa", "from": "views", "to": "whatsapp", "label": "loads web.whatsapp.com", "variant": "emphasis", "labelDy": 56 },
+    { "id": "app-persist", "from": "app", "to": "store", "label": "load / save accounts", "labelDy": 24, "labelDx": -55 },
+    { "id": "app-asks", "from": "app", "to": "permissions", "label": "ask before granting", "variant": "security", "fromSide": "top", "toSide": "left" },
+    { "id": "permissions-to-view", "from": "permissions", "to": "views", "label": "per-account decision", "fromSide": "right", "toSide": "top" },
+    { "id": "view-notifies", "from": "views", "to": "notifications", "label": "title tagged with account", "fromSide": "bottom", "toSide": "top", "labelDx": -90 },
+    { "id": "click-through", "from": "notifications", "to": "app", "label": "click → focus + switch account", "variant": "dashed", "fromSide": "left", "toSide": "bottom" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Isolation", "items": ["Each account gets its own WebContentsView and session partition", "No shared cookies or localStorage — logins never cross accounts"] },
+    { "dot": "emerald", "title": "Notifications", "items": ["Each account's Notification API is wrapped to prefix the account name", "Clicking a notification brings the app forward and switches to it"] },
+    { "dot": "rose", "title": "Distribution", "items": ["Portable macOS .app via @electron/packager", "Windows installer (NSIS) via electron-builder"] }
+  ]
+}
