@@ -37,7 +37,7 @@ function createAccountView(account: Account): WebContentsView {
     webPreferences: {
       partition: account.partition,
       preload: join(__dirname, 'accountPreload.js'),
-      additionalArguments: [`--multibite-account-id=${account.id}`],
+      additionalArguments: [`--multiapp-account-id=${account.id}`],
     },
   });
   const contents = view.webContents;
@@ -51,12 +51,12 @@ function createAccountView(account: Account): WebContentsView {
     contents
       .executeJavaScript(
         `(function() {
-          if (window.__multibitePatched) return;
-          window.__multibitePatched = true;
+          if (window.__multiappPatched) return;
+          window.__multiappPatched = true;
           var Original = window.Notification;
           function Patched(title, options) {
             var n = new Original(${JSON.stringify(`[${account.label}] `)} + title, options);
-            n.addEventListener('click', function () { window.__multibiteNotify.onClick(); });
+            n.addEventListener('click', function () { window.__multiappNotify.onClick(); });
             return n;
           }
           Patched.prototype = Original.prototype;
@@ -156,7 +156,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280,
     height: 860,
-    title: 'MultiBite Desktop',
+    title: 'MultiApp Desktop',
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -231,7 +231,7 @@ ipcMain.on('accounts:restore-active', () => {
 // this, a portable/unregistered .exe won't show them at all (same root cause
 // class as the unregistered-app notification failure we hit on macOS).
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.multibite.desktop');
+  app.setAppUserModelId('com.multiapp.desktop');
 }
 
 // Without this, every launch (double-clicking the shortcut again, a stray

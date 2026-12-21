@@ -226,7 +226,7 @@ export const evolution = {
   },
 
   /**
-   * Applies MultiBite's instance settings (POST /settings/set/{instance}):
+   * Applies MultiApp's instance settings (POST /settings/set/{instance}):
    * - calls are not auto-rejected and get no automatic reply, so they ring through to the phone
    * - group chats ignored; statuses not marked read
    * - wavoipToken is always cleared (no third-party call bridge)

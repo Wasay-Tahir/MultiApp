@@ -152,7 +152,7 @@ export function AccountSettingsDialog({ instance, aiEnabled, onClose, onSaved, o
         <section className="rounded-xl bg-wa-surface p-3">
           <div className="text-sm font-medium text-wa-text">Daily message limit</div>
           <div className="text-[12.5px] leading-snug text-wa-muted">
-            MultiBite only replies to people who messaged this number in the last 24 h, and stops sending once this many messages went out today ({instance.sentToday} so far).
+            MultiApp only replies to people who messaged this number in the last 24 h, and stops sending once this many messages went out today ({instance.sentToday} so far).
           </div>
           <form
             className="mt-2 flex gap-2"

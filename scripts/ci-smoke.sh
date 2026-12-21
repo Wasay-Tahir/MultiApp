@@ -4,7 +4,7 @@
 set -euo pipefail
 
 PORT="${SMOKE_PORT:-4210}"
-DB_FILE="$(mktemp -u "${TMPDIR:-/tmp}/multibite-ci-XXXXXX.db")"
+DB_FILE="$(mktemp -u "${TMPDIR:-/tmp}/multiapp-ci-XXXXXX.db")"
 export DATABASE_URL="file:${DB_FILE}"
 export API_PORT="$PORT"
 export PUBLIC_URL="http://localhost:${PORT}"

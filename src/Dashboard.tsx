@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bot, CircleCheck, CircleDashed, Loader2, Lock, MessagesSquare, Mic, Plug } from 'lucide-react';
 import type { AuthUserDTO, ChatDTO, InstanceDTO, MetaDTO } from '../shared/types';
-import { useMultiBite } from '@/hooks/useMultiBite';
+import { useMultiApp } from '@/hooks/useMultiApp';
 import { api } from '@/lib/api';
 import { requestNotificationPermission } from '@/lib/alerts';
 import { cn } from '@/lib/utils';
@@ -41,7 +41,7 @@ function EmptyCanvas({ meta }: { meta: MetaDTO | null }) {
         <MessagesSquare className="size-11 text-wa-green" />
       </div>
       <div>
-        <h2 className="text-[28px] font-light text-wa-text">MultiBite</h2>
+        <h2 className="text-[28px] font-light text-wa-text">MultiApp</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-wa-muted">
           Manage every restaurant WhatsApp number from one place. The AI bot takes orders automatically — flip any chat to
           <b className="text-wa-warn"> Human Takeover</b> to reply yourself.
@@ -68,7 +68,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ user, onSignOut, onAuthRequired }: DashboardProps) {
-  const s = useMultiBite(true, user);
+  const s = useMultiApp(true, user);
   const [pane, setPane] = useState<MobilePane>('chats');
   const [inspectorOpen, setInspectorOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1536);
   const [addOpen, setAddOpen] = useState(false);
@@ -91,7 +91,7 @@ export function Dashboard({ user, onSignOut, onAuthRequired }: DashboardProps) {
   // Tab title reflects unread count across all accounts.
   useEffect(() => {
     const unread = s.instances.reduce((n, i) => n + i.unreadCount, 0);
-    document.title = unread ? `(${unread}) MultiBite` : 'MultiBite';
+    document.title = unread ? `(${unread}) MultiApp` : 'MultiApp';
   }, [s.instances]);
 
   const pairingInstance = s.instances.find((i) => i.id === pairingId) ?? null;

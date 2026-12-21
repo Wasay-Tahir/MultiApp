@@ -1,5 +1,5 @@
 /**
- * MultiBite shared data models.
+ * MultiApp shared data models.
  * Imported by both the Express/Socket.io server and the React dashboard.
  */
 

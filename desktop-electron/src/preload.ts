@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Account } from './store';
 
-contextBridge.exposeInMainWorld('multibite', {
+contextBridge.exposeInMainWorld('multiapp', {
   listAccounts: (): Promise<Account[]> => ipcRenderer.invoke('accounts:list'),
   addAccount: (label: string): Promise<Account> => ipcRenderer.invoke('accounts:add', label),
   removeAccount: (id: string, partition: string): Promise<Account[]> =>

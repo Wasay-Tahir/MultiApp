@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MultiBite Desktop architecture",
+    "title": "MultiApp Desktop architecture",
     "output": "architecture-desktop.html",
     "quality_profile": "showcase",
     "viewBox": [1160, 660],
@@ -14,7 +14,7 @@
   },
   "components": [
     { "id": "staff", "type": "external", "label": "Restaurant staff", "sublabel": "one laptop, several numbers", "pos": [40, 300], "size": [150, 64] },
-    { "id": "app", "type": "backend", "label": "MultiBite Desktop", "sublabel": "Electron main process", "pos": [270, 300], "size": [170, 64], "tag": "no backend server", "sources": [{ "path": "desktop-electron/src/main.ts" }] },
+    { "id": "app", "type": "backend", "label": "MultiApp Desktop", "sublabel": "Electron main process", "pos": [270, 300], "size": [170, 64], "tag": "no backend server", "sources": [{ "path": "desktop-electron/src/main.ts" }] },
     { "id": "views", "type": "frontend", "label": "Account views", "sublabel": "WebContentsView × N", "pos": [520, 300], "size": [170, 64], "tag": "isolated session per account", "sources": [{ "path": "desktop-electron/src/main.ts", "label": "createAccountView" }] },
     { "id": "whatsapp", "type": "external", "label": "WhatsApp Web", "sublabel": "web.whatsapp.com", "pos": [780, 300], "size": [160, 64] },
     { "id": "store", "type": "database", "label": "accounts.json", "sublabel": "label · partition · id", "pos": [270, 470], "size": [170, 64], "sources": [{ "path": "desktop-electron/src/store.ts" }] },

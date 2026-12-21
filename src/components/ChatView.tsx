@@ -157,7 +157,7 @@ export function ChatView({ chat, messages, orders, loading, typing, agentName, a
         <div className="mx-auto mb-3 mt-1 flex max-w-md items-start gap-2 rounded-lg bg-[#182229] px-3 py-2 text-center text-[12px] text-wa-warn/90">
           <Info className="mt-0.5 size-3.5 shrink-0" />
           <span>
-            Conversation on WhatsApp via MultiBite. Voice notes are transcribed automatically; the AI bot replies while{' '}
+            Conversation on WhatsApp via MultiApp. Voice notes are transcribed automatically; the AI bot replies while{' '}
             <b>AI Bot Active</b> is on.
           </span>
         </div>

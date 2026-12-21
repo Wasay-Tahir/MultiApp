@@ -1,4 +1,4 @@
-// MultiBite data model.
+// MultiApp data model.
 // SQLite by default; switch `provider` to "postgresql" and update DATABASE_URL for Postgres.
 // JSON payloads are stored as strings so the schema works identically on both providers.
 
@@ -51,7 +51,7 @@ model Chat {
   customerName       String?
   /// Human-in-the-loop flag. true = AI bot answers, false = human takeover.
   isAiActive         Boolean   @default(true)
-  /// NEW | EXISTING — whether the contact had WhatsApp history with this number before MultiBite saw them.
+  /// NEW | EXISTING — whether the contact had WhatsApp history with this number before MultiApp saw them.
   contactType        String?
   takeoverBy         String?
   takeoverAt         DateTime?
@@ -154,7 +154,7 @@ model Session {
   @@index([userId])
 }
 
-/// Numbers MultiBite drops entirely (never stored, never answered). instanceId = null → all accounts.
+/// Numbers MultiApp drops entirely (never stored, never answered). instanceId = null → all accounts.
 model IgnoredContact {
   id         String    @id @default(cuid())
   instanceId String?

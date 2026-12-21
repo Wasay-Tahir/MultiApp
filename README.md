@@ -1,11 +1,11 @@
-# MultiBite
+# MultiApp
 
 This repository has two independent ways to manage multiple WhatsApp restaurant numbers:
 
-- **[MultiBite Desktop](#multibite-desktop)** (`desktop-electron/`) — a desktop app that opens several real, isolated WhatsApp Web sessions in one window. No backend, no server to run — this is the actively used approach.
-- **MultiBite web app** (`server/` + `src/`) — the original browser dashboard and integration middleware, built around [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation). Kept in the repo, not actively developed further.
+- **[MultiApp Desktop](#multiapp-desktop)** (`desktop-electron/`) — a desktop app that opens several real, isolated WhatsApp Web sessions in one window. No backend, no server to run — this is the actively used approach.
+- **MultiApp web app** (`server/` + `src/`) — the original browser dashboard and integration middleware, built around [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation). Kept in the repo, not actively developed further.
 
-## MultiBite Desktop
+## MultiApp Desktop
 
 A desktop app (macOS + Windows) that embeds `web.whatsapp.com` once per account, each with its own isolated, persistent session — like having several browser profiles, but in one window with a single sidebar to switch between them.
 
@@ -15,13 +15,13 @@ A desktop app (macOS + Windows) that embeds `web.whatsapp.com` once per account,
 - 🔐 **Per-account permissions panel** — a lock icon on each account lets you see and toggle notification/mic/camera access directly, instead of only reacting to WhatsApp's own prompts.
 - 🔟 **Up to 10 accounts**, all kept live at once so background badges and notifications work for every account, not just the one you're viewing.
 
-![MultiBite Desktop architecture](docs/architecture-desktop.png)
+![MultiApp Desktop architecture](docs/architecture-desktop.png)
 
 The Electron **main process** (`desktop-electron/src/main.ts`) owns one `WebContentsView` per account and persists the account list to `accounts.json`. WhatsApp Web's own `Notification` API is wrapped (via a script injected into each account's page) to prefix the title with the account name and route a click back through IPC to focus the window and switch accounts. The renderer (`renderer/`) is a small, framework-free glassmorphism-styled UI — just the sidebar, an add-account dialog, and a permissions dialog.
 
 The interactive version of this diagram is [`docs/architecture-desktop.html`](docs/architecture-desktop.html) (download and open in a browser); its source is [`docs/architecture-desktop.json`](docs/architecture-desktop.json).
 
-### Running MultiBite Desktop
+### Running MultiApp Desktop
 
 ```bash
 cd desktop-electron
@@ -41,7 +41,7 @@ Windows builds need Node ≥ 22 on the machine actually running the build step (
 
 ---
 
-## MultiBite web app
+## MultiApp web app
 
 A centralized dashboard and integration middleware for running up to **10 WhatsApp restaurant numbers** at once through [Evolution API v2](https://docs.evolutionfoundation.com.br/evolution-api/installation).
 
@@ -54,9 +54,9 @@ A centralized dashboard and integration middleware for running up to **10 WhatsA
 
 ### Architecture
 
-![MultiBite architecture](docs/architecture.png)
+![MultiApp architecture](docs/architecture.png)
 
-A customer's WhatsApp message or call reaches **Evolution API**, which posts it to the MultiBite webhook. The server transcribes voice notes, asks the AI bot for the next order turn, stores everything with Prisma, and streams updates to the dashboard over REST and Socket.io. Staff sign in to the dashboard to reply, take over a chat or update an order.
+A customer's WhatsApp message or call reaches **Evolution API**, which posts it to the MultiApp webhook. The server transcribes voice notes, asks the AI bot for the next order turn, stores everything with Prisma, and streams updates to the dashboard over REST and Socket.io. Staff sign in to the dashboard to reply, take over a chat or update an order.
 
 The interactive version (zoom, search, light/dark themes, export) is [`docs/architecture.html`](docs/architecture.html); download it and open it in a browser. Its source is [`docs/architecture.json`](docs/architecture.json).
 
@@ -77,7 +77,7 @@ npm run dev              # API on :4000, dashboard on http://localhost:5173
 
 Sign in with the dev credentials from `.env` (`DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`, or the `DEV_AGENT_*` pair). Change them in `.env` and re-run `npm run db:seed` to update them.
 
-If `EVO_API_URL` is empty, MultiBite runs in **demo mode**:
+If `EVO_API_URL` is empty, MultiApp runs in **demo mode**:
 
 - Outbound WhatsApp messages are stored but not sent.
 - If `AI_BOT_URL` is empty, a **built-in mock ordering bot** answers. Try "2 pepperoni pizzas and a coke", then an address, then "yes".
@@ -101,13 +101,13 @@ curl -X POST "http://localhost:4000/api/webhook?secret=change-me-webhook-secret"
 | `API_PORT` / `PORT` | – | `4000` | Port of the API server. `API_PORT` takes precedence, so tools or hosts that inject `PORT` for other purposes don't collide with it. |
 | `PUBLIC_URL` | ✔ prod | `http://localhost:4000` | Public base URL of this server. Evolution posts webhooks to `${PUBLIC_URL}/api/webhook`, and the STT service downloads voice notes from `${PUBLIC_URL}/media/…`. |
 | `CORS_ORIGIN` | – | `http://localhost:5173` | Allowed dashboard origin(s), comma-separated. Only needed when the dashboard is served from another origin. |
-| `DATABASE_URL` | ✔ | `file:./multibite.db` | Prisma connection string. |
+| `DATABASE_URL` | ✔ | `file:./multiapp.db` | Prisma connection string. |
 | `EVO_API_URL` | ✔ prod | *(empty → demo mode)* | Base URL of Evolution API v2, e.g. `http://evolution:8080`. |
 | `EVO_GLOBAL_KEY` | ✔ prod | – | Evolution `AUTHENTICATION_API_KEY`, used to create, connect and delete instances. Each instance's own token (returned at creation and stored in the DB) is sent as `apikey` on `sendText`. |
 | `WEBHOOK_SECRET` | recommended | – | Appended to the webhook URL as `?secret=` and checked in constant time on every call. It can also be sent as the `x-webhook-secret` header. |
 | `STT_SERVICE_URL` | – | *(stub)* | Your speech-to-text endpoint (see the contract below). |
 | `STT_API_KEY` | – | – | Sent as `Authorization: Bearer …` to the STT service. |
-| `AI_BOT_URL` | – | *(mock bot)* | Base URL of your AI chat bot. MultiBite calls `POST ${AI_BOT_URL}/ai/chat`. |
+| `AI_BOT_URL` | – | *(mock bot)* | Base URL of your AI chat bot. MultiApp calls `POST ${AI_BOT_URL}/ai/chat`. |
 | `AI_BOT_API_KEY` | – | – | Sent as `Authorization: Bearer …` to the AI bot. |
 | `AI_BOT_TIMEOUT_MS` | – | `30000` | Timeout for AI bot calls. When it fails or times out, a human alert is raised. |
 | `SESSION_TTL_HOURS` | – | `168` | How long a login session lasts. |
@@ -130,7 +130,7 @@ curl -X POST "http://localhost:4000/api/webhook?secret=change-me-webhook-secret"
    ```
 
 2. Set `EVO_API_URL=http://localhost:8080`, `EVO_GLOBAL_KEY=your-global-key`, and a `PUBLIC_URL` that the Evolution container can reach. From Docker on macOS that is usually `http://host.docker.internal:4000`.
-3. In the dashboard, click **Add account**. MultiBite calls `POST /instance/create` with `qrcode: true`, `integration: WHATSAPP-BAILEYS`, and a webhook config:
+3. In the dashboard, click **Add account**. MultiApp calls `POST /instance/create` with `qrcode: true`, `integration: WHATSAPP-BAILEYS`, and a webhook config:
 
    ```json
    { "url": "${PUBLIC_URL}/api/webhook?secret=…", "byEvents": false, "base64": true,
@@ -141,7 +141,7 @@ curl -X POST "http://localhost:4000/api/webhook?secret=change-me-webhook-secret"
 
 **Instances that already exist**: insert them into the `Instance` table with their token, or create them through the UI with the same name. Then click **Check status** in the pairing modal, which also re-applies the webhook through `POST /webhook/set/{instance}`. A background job reconciles connection states from `GET /instance/fetchInstances` every 30 seconds.
 
-`byEvents: true` is also supported: MultiBite accepts `POST /api/webhook/:event`, for example `/api/webhook/messages-upsert`.
+`byEvents: true` is also supported: MultiApp accepts `POST /api/webhook/:event`, for example `/api/webhook/messages-upsert`.
 
 ### Evolution API calls used
 
@@ -163,7 +163,7 @@ curl -X POST "http://localhost:4000/api/webhook?secret=change-me-webhook-secret"
 
 ```http
 POST ${STT_SERVICE_URL}
-{ "mediaUrl": "https://multibite.example.com/media/<uuid>.ogg", "mimetype": "audio/ogg; codecs=opus" }
+{ "mediaUrl": "https://multiapp.example.com/media/<uuid>.ogg", "mimetype": "audio/ogg; codecs=opus" }
 
 200 → { "text": "two pepperoni pizzas please", "language": "en", "confidence": 0.94 }
 ```
@@ -220,7 +220,7 @@ Response (`AiChatResponse`):
 
 - Messages from the same customer are processed **in order** through a per-chat queue, so the bot never gets two turns for one conversation at the same time.
 - If staff take over while the bot is still thinking, its late reply is **dropped**.
-- `fromMe` messages sent straight from the restaurant phone are stored as agent messages ("Phone") and never go to the bot. Echoes of MultiBite's own sends are deduplicated by WhatsApp message id.
+- `fromMe` messages sent straight from the restaurant phone are stored as agent messages ("Phone") and never go to the bot. Echoes of MultiApp's own sends are deduplicated by WhatsApp message id.
 - Group chats, status broadcasts and newsletters are ignored.
 
 ---
@@ -230,18 +230,18 @@ Response (`AiChatResponse`):
 | Setting | Effect |
 |---|---|
 | **AI mode: AI answers everyone** (default) | Every new one-to-one chat gets the bot. |
-| **AI mode: AI only for new contacts** | On a contact's first message, MultiBite asks Evolution whether an *earlier* message exists with that contact. That covers the history WhatsApp synced at pairing, which needs `DATABASE_SAVE_DATA_HISTORIC=true` on Evolution. If one exists, the chat starts in Human Takeover; if not, the bot answers. If the lookup fails, the chat goes to a human. Staff can still switch the AI on per chat. |
+| **AI mode: AI only for new contacts** | On a contact's first message, MultiApp asks Evolution whether an *earlier* message exists with that contact. That covers the history WhatsApp synced at pairing, which needs `DATABASE_SAVE_DATA_HISTORIC=true` on Evolution. If one exists, the chat starts in Human Takeover; if not, the bot answers. If the lookup fails, the chat goes to a human. Staff can still switch the AI on per chat. |
 | **AI mode: Human only** | The bot never replies on this number, and every message alerts staff. Per-chat AI states are kept for when you switch back. |
-| **Pause AI when staff reply from the phone** (default on) | A message sent from the restaurant's own WhatsApp app switches that chat to Human Takeover. Echoes of MultiBite's own sends are recognised and don't trigger it. |
+| **Pause AI when staff reply from the phone** (default on) | A message sent from the restaurant's own WhatsApp app switches that chat to Human Takeover. Echoes of MultiApp's own sends are recognised and don't trigger it. |
 | **Ignored numbers** | Messages from these numbers are dropped before anything is stored: no bot, no inbox, no alert. Entries apply to one account or to all accounts. Adding a number deletes its existing chat. You can also ignore someone from a chat's ⋮ menu. |
 
 ## Incoming calls
 
-MultiBite shows that a call is coming in but **doesn't answer calls**. When someone calls a connected number, Evolution's `CALL` webhook makes MultiBite play a chime, show a desktop alert and a toast, and log the call in the customer's chat (ringing, then missed, declined or ended). Staff pick up on the restaurant phone. Calls are never auto-rejected or auto-answered. Answering in the browser via Wavoip was tried and removed for now: signalling worked but no audio connected.
+MultiApp shows that a call is coming in but **doesn't answer calls**. When someone calls a connected number, Evolution's `CALL` webhook makes MultiApp play a chime, show a desktop alert and a toast, and log the call in the customer's chat (ringing, then missed, declined or ended). Staff pick up on the restaurant phone. Calls are never auto-rejected or auto-answered. Answering in the browser via Wavoip was tried and removed for now: signalling worked but no audio connected.
 
 ## Staying in WhatsApp's good graces
 
-No tool can guarantee a number is never restricted, and the unofficial (QR/Baileys) connection is against WhatsApp's terms. MultiBite reduces the risk by behaving like a support inbox, not a broadcaster:
+No tool can guarantee a number is never restricted, and the unofficial (QR/Baileys) connection is against WhatsApp's terms. MultiApp reduces the risk by behaving like a support inbox, not a broadcaster:
 
 - **Reply-only:** it only messages customers who wrote to that number in the last 24 h. It never starts conversations or sends promotions.
 - **Daily cap** per number (default 1000, adjustable in Settings) with a warning when reached, and one message at a time per number.
@@ -321,7 +321,7 @@ prisma/schema.prisma       Instance, Chat, Message, Order
 src/Dashboard.tsx          App shell: account switcher | chat inbox | conversation | order inspector
 src/components/            AccountSwitcher, ChatList, ChatView, MessageBubble, TakeoverToggle, OrderInspector,
                            QrModal, AddInstanceModal, SimulatorModal, Toaster, TokenGate, ui/* (shadcn-style)
-src/hooks/useMultiBite.ts  REST bootstrap + Socket.io subscriptions + actions
+src/hooks/useMultiApp.ts  REST bootstrap + Socket.io subscriptions + actions
 ```
 
 ## Production

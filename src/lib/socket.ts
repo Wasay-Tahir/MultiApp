@@ -1,9 +1,9 @@
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/types';
 
-export type MultiBiteSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+export type MultiAppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-export function createSocket(): MultiBiteSocket {
+export function createSocket(): MultiAppSocket {
   return io({
     path: '/socket.io',
     transports: ['websocket', 'polling'],

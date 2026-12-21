@@ -105,7 +105,7 @@ apiRouter.delete('/instances/:id', requireRole('ADMIN'), async (req, res) => {
     }
   } catch (err) {
     // Still remove locally so a dead/unreachable Evolution server can't block cleanup, but tell the user.
-    warning = `Removed from MultiBite, but Evolution API could not delete "${inst.instanceName}": ${(err as Error).message}`;
+    warning = `Removed from MultiApp, but Evolution API could not delete "${inst.instanceName}": ${(err as Error).message}`;
     log.warn(warning);
   }
   await prisma.instance.delete({ where: { id: inst.id } });

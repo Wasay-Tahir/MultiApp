@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MultiBite architecture",
+    "title": "MultiApp architecture",
     "output": "architecture.html",
     "quality_profile": "showcase",
     "viewBox": [
@@ -43,7 +43,7 @@
     {
       "id": "server",
       "type": "backend",
-      "label": "MultiBite server",
+      "label": "MultiApp server",
       "sublabel": "Express + Socket.io :4000",
       "pos": [
         500,

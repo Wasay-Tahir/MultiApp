@@ -48,7 +48,7 @@ export function IgnoreContactDialog({ chat, accountName, onCancel, onConfirm }: 
       <div className="space-y-3 text-sm text-wa-muted">
         <p>
           Messages from <b className="text-wa-text">{who}</b> will no longer reach the AI bot or this inbox. This chat, its messages and
-          orders are removed from MultiBite. Their WhatsApp conversation on the phone isn't affected.
+          orders are removed from MultiApp. Their WhatsApp conversation on the phone isn't affected.
         </p>
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={allAccounts} onChange={(e) => setAllAccounts(e.target.checked)} className="accent-[#00a884]" />

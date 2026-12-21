@@ -1,6 +1,6 @@
-# Local Evolution API v2 for MultiBite.
+# Local Evolution API v2 for MultiApp.
 #   docker compose -f docker-compose.evolution.yml up -d
-# Reads EVO_GLOBAL_KEY from ./.env. Evolution reaches MultiBite via host.docker.internal.
+# Reads EVO_GLOBAL_KEY from ./.env. Evolution reaches MultiApp via host.docker.internal.
 name: multibite-evolution
 
 services:
@@ -21,7 +21,7 @@ services:
       DATABASE_CONNECTION_CLIENT_NAME: evolution_multibite
       DATABASE_SAVE_DATA_INSTANCE: "true"
       DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
-      # Keep the chat history WhatsApp syncs at pairing — MultiBite uses it to tell existing contacts from new ones.
+      # Keep the chat history WhatsApp syncs at pairing — MultiApp uses it to tell existing contacts from new ones.
       DATABASE_SAVE_DATA_HISTORIC: "true"
       DATABASE_SAVE_MESSAGE_UPDATE: "false"
       DATABASE_SAVE_DATA_CONTACTS: "true"

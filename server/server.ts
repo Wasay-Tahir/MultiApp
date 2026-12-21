@@ -53,7 +53,7 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Evolution API → MultiBite (secret-protected, not dashboard-token protected)
+// Evolution API → MultiApp (secret-protected, not dashboard-token protected)
 app.use('/api/webhook', webhookRouter);
 // Login / logout / current user
 app.use('/api/auth', authRouter);
@@ -95,7 +95,7 @@ async function syncInstanceStates() {
 }
 
 server.listen(config.PORT, () => {
-  log.info(`MultiBite listening on http://localhost:${config.PORT}`);
+  log.info(`MultiApp listening on http://localhost:${config.PORT}`);
   log.info(`Webhook URL for Evolution API: ${webhookUrl()}`);
   if (config.demoMode) log.warn('DEMO MODE — EVO_API_URL not set; outbound WhatsApp messages are recorded locally only.');
   if (!config.AI_BOT_URL) log.warn('AI_BOT_URL not set — using built-in mock ordering bot.');

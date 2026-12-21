@@ -32,7 +32,7 @@ function setActive(id) {
     row.classList.toggle('active', row.dataset.id === id);
   });
   emptyEl.style.display = id ? 'none' : 'flex';
-  if (id) window.multibite.activateAccount(accounts.get(id));
+  if (id) window.multiapp.activateAccount(accounts.get(id));
 }
 
 function renderRow(account) {
@@ -69,7 +69,7 @@ function renderRow(account) {
   remove.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (!confirm(`Remove "${account.label}"? This logs it out.`)) return;
-    await window.multibite.removeAccount(account.id, account.partition);
+    await window.multiapp.removeAccount(account.id, account.partition);
     row.remove();
     rows.delete(account.id);
     accounts.delete(account.id);
@@ -90,17 +90,17 @@ function renderRow(account) {
 // whichever account is currently active.
 document.addEventListener('keydown', (e) => {
   if (e.metaKey && e.altKey && e.key.toLowerCase() === 'i' && activeId) {
-    window.multibite.openDevTools(activeId);
+    window.multiapp.openDevTools(activeId);
   }
 });
 
-window.multibite.onUnreadUpdate((id, count) => setUnreadBadge(id, count));
-window.multibite.onFocusAccount((id) => {
+window.multiapp.onUnreadUpdate((id, count) => setUnreadBadge(id, count));
+window.multiapp.onFocusAccount((id) => {
   if (accounts.has(id)) setActive(id);
 });
 
 async function init() {
-  const list = await window.multibite.listAccounts();
+  const list = await window.multiapp.listAccounts();
   list.forEach(renderRow);
   if (list.length) setActive(list[0].id);
 }
@@ -112,17 +112,17 @@ addBtn.addEventListener('click', () => {
   if (accounts.size >= MAX_ACCOUNTS) return;
   // The active account's content is a native view layered above the host
   // page, so this dialog would otherwise render underneath it.
-  window.multibite.hideActiveView();
+  window.multiapp.hideActiveView();
   addDialogInput.value = '';
   addDialog.showModal();
   addDialogInput.focus();
 });
 
 addDialog.addEventListener('close', async () => {
-  window.multibite.restoreActiveView();
+  window.multiapp.restoreActiveView();
   if (addDialog.returnValue !== 'add') return;
   const label = addDialogInput.value;
-  const account = await window.multibite.addAccount(label);
+  const account = await window.multiapp.addAccount(label);
   renderRow(account);
   setActive(account.id);
 });
@@ -136,22 +136,22 @@ let permsAccountId = null;
 async function openPermsDialog(account) {
   permsAccountId = account.id;
   permsAccountLabel.textContent = account.label;
-  const current = await window.multibite.getPermissions(account.id);
+  const current = await window.multiapp.getPermissions(account.id);
   permNotifications.checked = current.notifications;
   permMedia.checked = current.media;
-  window.multibite.hideActiveView();
+  window.multiapp.hideActiveView();
   permsDialog.showModal();
 }
 
 permNotifications.addEventListener('change', () => {
-  if (permsAccountId) window.multibite.setPermission(permsAccountId, 'notifications', permNotifications.checked);
+  if (permsAccountId) window.multiapp.setPermission(permsAccountId, 'notifications', permNotifications.checked);
 });
 permMedia.addEventListener('change', () => {
-  if (permsAccountId) window.multibite.setPermission(permsAccountId, 'media', permMedia.checked);
+  if (permsAccountId) window.multiapp.setPermission(permsAccountId, 'media', permMedia.checked);
 });
 
 permsDialog.addEventListener('close', () => {
-  window.multibite.restoreActiveView();
+  window.multiapp.restoreActiveView();
   permsAccountId = null;
 });
 

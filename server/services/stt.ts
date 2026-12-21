@@ -14,7 +14,7 @@ export interface TranscribeOptions {
  * Bridge to the existing external speech-to-text pipeline.
  *
  * Contract: POST {STT_SERVICE_URL}  { mediaUrl, mimetype }  →  { text, language?, confidence? }
- * The mediaUrl is served by MultiBite at ${PUBLIC_URL}/media/<file>.ogg and must be reachable by the STT service.
+ * The mediaUrl is served by MultiApp at ${PUBLIC_URL}/media/<file>.ogg and must be reachable by the STT service.
  * Without STT_SERVICE_URL a stub transcript is returned so the rest of the pipeline can be exercised.
  */
 export async function transcribeAudio(mediaUrl: string, opts: TranscribeOptions = {}): Promise<Transcript> {

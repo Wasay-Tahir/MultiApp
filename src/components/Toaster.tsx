@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import type { Toast } from '@/hooks/useMultiBite';
+import type { Toast } from '@/hooks/useMultiApp';
 import { cn } from '@/lib/utils';
 
 const ICONS = { info: Info, warn: AlertTriangle, error: XCircle, success: CheckCircle2 };

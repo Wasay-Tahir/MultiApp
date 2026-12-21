@@ -1,8 +1,8 @@
 {
-  "name": "multibite",
+  "name": "multiapp",
   "version": "1.0.0",
   "private": true,
-  "description": "MultiBite \u2014 multi-account WhatsApp restaurant dashboard & integration middleware for Evolution API v2",
+  "description": "MultiApp \u2014 multi-account WhatsApp restaurant dashboard & integration middleware for Evolution API v2",
   "type": "module",
   "engines": {
     "node": ">=18.18"

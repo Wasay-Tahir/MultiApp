@@ -1,8 +1,8 @@
 {
-  "name": "multibite-desktop",
+  "name": "multiapp-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "MultiBite Desktop — manage multiple WhatsApp Web sessions in one window",
+  "description": "MultiApp Desktop — manage multiple WhatsApp Web sessions in one window",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -19,8 +19,8 @@
     "typescript": "^5.6.3"
   },
   "build": {
-    "appId": "com.multibite.desktop",
-    "productName": "MultiBite Desktop",
+    "appId": "com.multiapp.desktop",
+    "productName": "MultiApp Desktop",
     "files": ["dist/**/*", "renderer/**/*", "package.json"],
     "directories": {
       "output": "release"
@@ -37,8 +37,8 @@
     "mac": {
       "identity": null,
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "MultiBite Desktop needs microphone access so you can answer and make WhatsApp calls.",
-        "NSCameraUsageDescription": "MultiBite Desktop needs camera access for WhatsApp video calls."
+        "NSMicrophoneUsageDescription": "MultiApp Desktop needs microphone access so you can answer and make WhatsApp calls.",
+        "NSCameraUsageDescription": "MultiApp Desktop needs camera access for WhatsApp video calls."
       }
     }
   }

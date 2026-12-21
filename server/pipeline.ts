@@ -470,7 +470,7 @@ async function classifyContact(instance: Instance, inbound: InboundMessage): Pro
 // ─── Inbound ─────────────────────────────────────────────────────────────
 
 /**
- * A fromMe webhook may be the echo of a message MultiBite itself just sent (the webhook can beat the
+ * A fromMe webhook may be the echo of a message MultiApp itself just sent (the webhook can beat the
  * sendText response). Match it to our PENDING outbound message instead of treating it as a phone reply.
  */
 async function claimOwnEcho(chatId: string, inbound: InboundMessage): Promise<boolean> {

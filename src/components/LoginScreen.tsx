@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { Label } from './ui/input';
 import { cn } from '@/lib/utils';
 
-const REMEMBER_KEY = 'multibite.lastEmail';
+const REMEMBER_KEY = 'multiapp.lastEmail';
 
 function readEmail() {
   try {
@@ -60,7 +60,7 @@ export function LoginScreen({ onSignedIn, sessionExpired }: { onSignedIn: (user:
         <div className="flex size-10 items-center justify-center rounded-xl bg-white/15 text-white">
           <Store className="size-5" />
         </div>
-        <span className="text-[15px] font-semibold uppercase tracking-wider text-white">MultiBite</span>
+        <span className="text-[15px] font-semibold uppercase tracking-wider text-white">MultiApp</span>
       </header>
 
       <main className="relative flex flex-1 items-start justify-center px-4 pb-10 pt-8 sm:pt-12">

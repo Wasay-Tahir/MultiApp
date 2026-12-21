@@ -126,7 +126,7 @@ export function clearSessionCookie(req: Request, res: Response) {
 
 // ─── Middleware ──────────────────────────────────────────────────────────
 
-const SERVICE_USER: AuthUserDTO = { id: 'service', email: 'service@multibite', name: 'API', role: 'ADMIN' };
+const SERVICE_USER: AuthUserDTO = { id: 'service', email: 'service@multiapp', name: 'API', role: 'ADMIN' };
 
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);

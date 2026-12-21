@@ -2,10 +2,10 @@ import type { Chat, Instance } from '@prisma/client';
 import { prisma } from './db.js';
 
 /**
- * Responsible-messaging guard. Every outbound WhatsApp message MultiBite sends goes through here:
+ * Responsible-messaging guard. Every outbound WhatsApp message MultiApp sends goes through here:
  *
  *  1. Reply-only: we only message a customer who wrote to us within the last 24 h
- *     (MultiBite never starts conversations or sends promotions).
+ *     (MultiApp never starts conversations or sends promotions).
  *  2. Daily cap per number (Instance.dailySendLimit), so a bug or loop can't flood customers.
  *  3. One message at a time per number, with a fixed short gap between sends.
  */
@@ -48,7 +48,7 @@ export async function assertSendAllowed(instance: Instance, chat: Chat): Promise
   if (!recentInbound) {
     throw new SendBlockedError(
       'OUTSIDE_REPLY_WINDOW',
-      `This customer hasn't messaged in the last ${SAFETY.replyWindowHours} h. MultiBite only replies to people who wrote first.`,
+      `This customer hasn't messaged in the last ${SAFETY.replyWindowHours} h. MultiApp only replies to people who wrote first.`,
     );
   }
 

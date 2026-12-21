@@ -46,7 +46,7 @@ export function AccountSwitcher(props: Props) {
           <Store className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold leading-tight">MultiBite</div>
+          <div className="text-[15px] font-semibold leading-tight">MultiApp</div>
           <div className="flex items-center gap-1.5 text-[11px] text-wa-muted">
             {connected ? <Wifi className="size-3 text-wa-green" /> : <WifiOff className="size-3 text-wa-danger" />}
             {connected ? 'Live' : 'Reconnecting…'}

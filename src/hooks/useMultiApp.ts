@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthUserDTO, ChatDTO, HumanAlert, InstanceDTO, MessageDTO, MetaDTO, OrderDTO, QrCodePayload } from '../../shared/types';
 import { api, ApiError } from '@/lib/api';
-import { createSocket, type MultiBiteSocket } from '@/lib/socket';
+import { createSocket, type MultiAppSocket } from '@/lib/socket';
 import { playChime, showDesktopNotification } from '@/lib/alerts';
 
 export interface Toast {
@@ -12,7 +12,7 @@ export interface Toast {
   action?: { label: string; onClick: () => void };
 }
 
-const SOUND_KEY = 'multibite.sound';
+const SOUND_KEY = 'multiapp.sound';
 
 function readLocal(key: string, fallback: string) {
   try {
@@ -39,7 +39,7 @@ function upsertById<T extends { id: string }>(list: T[], item: T): T[] {
 
 const byRecent = (a: ChatDTO, b: ChatDTO) => b.lastMessageAt.localeCompare(a.lastMessageAt);
 
-export function useMultiBite(enabled: boolean, user: AuthUserDTO) {
+export function useMultiApp(enabled: boolean, user: AuthUserDTO) {
   const [meta, setMeta] = useState<MetaDTO | null>(null);
   const [connected, setConnected] = useState(false);
   const [authError, setAuthError] = useState(false);
@@ -59,7 +59,7 @@ export function useMultiBite(enabled: boolean, user: AuthUserDTO) {
   const selInstRef = useRef(selectedInstanceId);
   const selChatRef = useRef(selectedChatId);
   const soundRef = useRef(soundOn);
-  const socketRef = useRef<MultiBiteSocket | null>(null);
+  const socketRef = useRef<MultiAppSocket | null>(null);
   selInstRef.current = selectedInstanceId;
   selChatRef.current = selectedChatId;
   soundRef.current = soundOn;
@@ -359,4 +359,4 @@ export function useMultiBite(enabled: boolean, user: AuthUserDTO) {
   };
 }
 
-export type MultiBiteState = ReturnType<typeof useMultiBite>;
+export type MultiAppState = ReturnType<typeof useMultiApp>;

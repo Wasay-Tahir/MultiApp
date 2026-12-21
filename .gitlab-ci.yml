@@ -1,4 +1,4 @@
-# MultiBite CI: typecheck → build → smoke test (+ non-blocking dependency audit).
+# MultiApp CI: typecheck → build → smoke test (+ non-blocking dependency audit).
 # Runs on merge requests and on the default branch.
 #
 # node_modules is NOT passed between jobs as an artifact (too large for GitLab's artifact limit,

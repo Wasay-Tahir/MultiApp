@@ -59,7 +59,7 @@ export function ConfirmAccountAction({ action, onCancel, onConfirm }: Props) {
         <div className="space-y-3 text-sm text-wa-muted">
           <p>
             This logs the number out of WhatsApp, deletes the <span className="font-mono text-wa-text">{instance.instanceName}</span> instance
-            from Evolution API, and <b className="text-wa-danger">permanently deletes all its chats, messages and orders</b> from MultiBite.
+            from Evolution API, and <b className="text-wa-danger">permanently deletes all its chats, messages and orders</b> from MultiApp.
           </p>
           <div>
             <Label htmlFor="confirm-name">
@@ -82,7 +82,7 @@ export function ConfirmAccountAction({ action, onCancel, onConfirm }: Props) {
             This logs the number out of WhatsApp. Customers' messages will stop arriving until you pair it again by scanning a new QR
             code.
           </p>
-          <p>The account, its chat history and orders stay in MultiBite.</p>
+          <p>The account, its chat history and orders stay in MultiApp.</p>
         </div>
       )}
     </Dialog>
