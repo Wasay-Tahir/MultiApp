@@ -1,29 +1,34 @@
 import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'electron';
 import { join } from 'node:path';
-import { Account, addAccount, listAccounts, removeAccount } from './store';
+import { Account, addAccount, listAccounts, PermissionName, removeAccount, savePermission } from './store';
 
 const CHROME_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
 
 // Must match #sidebar's width in renderer/index.html.
-const SIDEBAR_WIDTH = 230;
+const SIDEBAR_WIDTH = 240;
 
 let win: BrowserWindow | null = null;
 const views = new Map<string, WebContentsView>();
 let activeId: string | null = null;
 
-// Per-account permission decisions, keyed by account id then permission name
-// ('notifications' | 'media'). Lives independently of whether that account's
-// view has been created yet, so the Permissions panel can read/set it before
-// the account is ever activated.
+// Per-account permission decisions, keyed by account id then permission name.
+// An in-memory cache of what's saved in accounts.json, because Chromium's
+// permission checks are synchronous and frequent.
 const permissionState = new Map<string, Map<string, boolean>>();
 function getDecisions(accountId: string): Map<string, boolean> {
   let m = permissionState.get(accountId);
   if (!m) {
-    m = new Map();
+    const saved = listAccounts().find((a) => a.id === accountId)?.permissions ?? {};
+    m = new Map(Object.entries(saved));
     permissionState.set(accountId, m);
   }
   return m;
+}
+
+function setDecision(accountId: string, permission: PermissionName, allowed: boolean) {
+  getDecisions(accountId).set(permission, allowed);
+  savePermission(accountId, permission, allowed);
 }
 
 function contentBounds() {
@@ -69,12 +74,12 @@ function createAccountView(account: Account): WebContentsView {
   });
 
   // Ask before granting notifications or mic/camera, the same way a real
-  // browser would — each is asked once per account and remembered for the
-  // rest of this run.
+  // browser would — each is asked once per account and remembered across
+  // restarts. The Permissions panel can change it later.
   const ses = contents.session;
   const decisions = getDecisions(account.id);
 
-  async function askOnce(permission: string, message: string, detail: string): Promise<boolean> {
+  async function askOnce(permission: PermissionName, message: string, detail: string): Promise<boolean> {
     if (decisions.has(permission)) return decisions.get(permission)!;
     // Deliberately not passing `win` as the parent here: a window-modal
     // dialog that fails to display or dismiss correctly (seen on Windows)
@@ -90,7 +95,7 @@ function createAccountView(account: Account): WebContentsView {
       detail,
     });
     const allowed = result.response === 0;
-    decisions.set(permission, allowed);
+    setDecision(account.id, permission, allowed);
     return allowed;
   }
 
@@ -133,6 +138,17 @@ function createAccountView(account: Account): WebContentsView {
   return view;
 }
 
+/** Returns the account's view, creating it (and starting to load WhatsApp) if needed. */
+function ensureView(account: Account): WebContentsView {
+  let view = views.get(account.id);
+  if (!view) {
+    view = createAccountView(account);
+    view.setBounds(contentBounds());
+    views.set(account.id, view);
+  }
+  return view;
+}
+
 function activateView(account: Account) {
   if (!win) return;
 
@@ -141,12 +157,7 @@ function activateView(account: Account) {
     if (previous) win.contentView.removeChildView(previous);
   }
 
-  let view = views.get(account.id);
-  if (!view) {
-    view = createAccountView(account);
-    views.set(account.id, view);
-  }
-
+  const view = ensureView(account);
   view.setBounds(contentBounds());
   win.contentView.addChildView(view);
   activeId = account.id;
@@ -167,6 +178,22 @@ function createWindow() {
 
   win.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
 
+  // Load every account up front, not just the visible one, so notifications
+  // and unread badges work for all of them. Waits for the sidebar so it's
+  // there to receive the badge updates.
+  win.webContents.once('did-finish-load', () => {
+    listAccounts().forEach(ensureView);
+  });
+
+  // Views aren't destroyed along with their window, so close them here;
+  // otherwise they'd keep running and post updates to a dead window.
+  win.on('closed', () => {
+    win = null;
+    activeId = null;
+    for (const view of views.values()) view.webContents.close();
+    views.clear();
+  });
+
   win.on('resize', () => {
     if (activeId) views.get(activeId)?.setBounds(contentBounds());
   });
@@ -180,6 +207,8 @@ ipcMain.handle('accounts:remove', (_e, id: string, partition: string) => {
   if (view) {
     win?.contentView.removeChildView(view);
     views.delete(id);
+    // Detaching alone leaves the page running (and logged in) in the background.
+    view.webContents.close();
   }
   if (activeId === id) activeId = null;
   permissionState.delete(id);
@@ -206,8 +235,8 @@ ipcMain.handle('permissions:get', (_e, accountId: string) => {
     media: decisions.get('media') ?? false,
   };
 });
-ipcMain.on('permissions:set', (_e, accountId: string, permission: string, value: boolean) => {
-  getDecisions(accountId).set(permission, value);
+ipcMain.on('permissions:set', (_e, accountId: string, permission: PermissionName, value: boolean) => {
+  setDecision(accountId, permission, value);
 });
 
 // The active account's WebContentsView is a native layer on top of the
