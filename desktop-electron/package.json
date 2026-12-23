@@ -1,8 +1,8 @@
 {
-  "name": "multiapp-desktop",
+  "name": "multiface-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "MultiApp Desktop — manage multiple WhatsApp Web sessions in one window",
+  "description": "MultiFace — manage multiple Facebook accounts in one window",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -19,8 +19,8 @@
     "typescript": "^5.6.3"
   },
   "build": {
-    "appId": "com.multiapp.desktop",
-    "productName": "MultiApp Desktop",
+    "appId": "com.multiface.desktop",
+    "productName": "MultiFace",
     "files": ["dist/**/*", "renderer/**/*", "package.json"],
     "directories": {
       "output": "release"
@@ -37,8 +37,8 @@
     "mac": {
       "identity": null,
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "MultiApp Desktop needs microphone access so you can answer and make WhatsApp calls.",
-        "NSCameraUsageDescription": "MultiApp Desktop needs camera access for WhatsApp video calls."
+        "NSMicrophoneUsageDescription": "MultiFace needs microphone access for Facebook calls and recordings.",
+        "NSCameraUsageDescription": "MultiFace needs camera access for Facebook video."
       }
     }
   }

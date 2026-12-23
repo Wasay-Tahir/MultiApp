@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MultiApp Desktop needs microphone access so you can answer and make WhatsApp calls.</string>
+	<string>MultiFace needs microphone access for Facebook calls and recordings.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>MultiApp Desktop needs camera access for WhatsApp video calls.</string>
+	<string>MultiFace needs camera access for Facebook video.</string>
 </dict>
 </plist>

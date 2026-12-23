@@ -28,13 +28,13 @@
 # doesn't auto-update, so don't leave ~100 MB behind.
 !macro customInstall
   SetShellVarContext current
-  RMDir /r "$LOCALAPPDATA\multiapp-desktop-updater"
+  RMDir /r "$LOCALAPPDATA\multiface-desktop-updater"
   ${if} $installMode == "all"
     SetShellVarContext all
   ${endIf}
 !macroend
 
-# A real uninstall removes accounts and WhatsApp sessions too. Setup also runs
+# A real uninstall removes accounts and Facebook logins too. Setup also runs
 # the old uninstaller when upgrading (isUpdated) and that must keep them.
 # (electron-builder's deleteAppDataOnUninstall is documented as one-click only.)
 !macro customUnInstall
@@ -42,7 +42,7 @@
     # App data is always per user, even for an all-users install.
     SetShellVarContext current
     RMDir /r "$APPDATA\${APP_PACKAGE_NAME}"
-    RMDir /r "$LOCALAPPDATA\multiapp-desktop-updater"
+    RMDir /r "$LOCALAPPDATA\multiface-desktop-updater"
     ${if} $installMode == "all"
       SetShellVarContext all
     ${endIf}
