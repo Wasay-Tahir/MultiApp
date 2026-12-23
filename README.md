@@ -1,3 +1,7 @@
+# MultiLink
+
+> **This branch builds MultiLink**, a version of MultiApp Desktop for LinkedIn: up to 10 separate LinkedIn accounts in one window. The app is in `desktop-electron/` and is run and built with the same commands as MultiApp Desktop below. It installs alongside the other apps and keeps its own accounts. The rest of this README describes the original MultiApp.
+
 # MultiApp
 
 This repository has two independent ways to manage multiple WhatsApp restaurant numbers:

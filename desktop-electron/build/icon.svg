@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b86e0"/><stop offset="1" stop-color="#004182"/></linearGradient></defs>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="url(#bg)"/>
+  <!-- two stacked cards: several accounts in one window -->
+  <rect x="150" y="190" width="600" height="580" rx="110" fill="#fff" fill-opacity=".42"/>
+  <rect x="244" y="310" width="612" height="600" rx="110" fill="#fff"/>
+  <g fill="none" stroke="#0a66c2" stroke-width="58" stroke-linecap="round" transform="rotate(-45 550 610)"><path d="M510 530h-60a80 80 0 0 0 0 160h60"/><path d="M590 530h60a80 80 0 0 1 0 160h-60"/><path d="M480 610h140"/></g>
+</svg>
