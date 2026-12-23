@@ -2,8 +2,11 @@ import { app, BrowserWindow, dialog, ipcMain, session, WebContentsView } from 'e
 import { join } from 'node:path';
 import { Account, addAccount, listAccounts, PermissionName, removeAccount, savePermission } from './store';
 
-const CHROME_UA =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+const SITE_URL = 'https://www.instagram.com';
+
+// Asked for by the site itself and harmless, so granted without a prompt:
+// fullscreen video and "copy link" buttons.
+const AUTO_ALLOWED = new Set(['fullscreen', 'clipboard-sanitized-write']);
 
 // Must match #sidebar's width in renderer/index.html.
 const SIDEBAR_WIDTH = 240;
@@ -46,9 +49,11 @@ function createAccountView(account: Account): WebContentsView {
     },
   });
   const contents = view.webContents;
-  contents.setUserAgent(CHROME_UA);
+  // Drop the app and Electron tokens so the site sees the plain, current Chrome
+  // this really is, instead of flagging an unknown browser.
+  contents.setUserAgent(contents.getUserAgent().replace(/ (?:Electron|multigram[\w-]*)\/\S+/gi, ''));
 
-  // WhatsApp Web's own notifications have no idea our app hosts several
+  // Instagram's own notifications have no idea our app hosts several
   // accounts. Wrap the page's Notification constructor (injected into the
   // page's own JS world, not the isolated preload world) so we can tag the
   // title with the account and route a click back to switching to it.
@@ -100,12 +105,16 @@ function createAccountView(account: Account): WebContentsView {
   }
 
   ses.setPermissionRequestHandler(async (_wc, permission, callback) => {
+    if (AUTO_ALLOWED.has(permission)) {
+      callback(true);
+      return;
+    }
     if (permission === 'notifications') {
       callback(
         await askOnce(
           permission,
-          'web.whatsapp.com wants to send notifications',
-          `Allow desktop notifications for new messages and calls on "${account.label}"?`
+          'www.instagram.com wants to send notifications',
+          `Allow desktop notifications on "${account.label}"?`
         )
       );
       return;
@@ -114,8 +123,8 @@ function createAccountView(account: Account): WebContentsView {
       callback(
         await askOnce(
           permission,
-          'web.whatsapp.com wants to use your microphone and camera',
-          `Allow "${account.label}" to access your mic/camera for WhatsApp calls?`
+          'www.instagram.com wants to use your microphone and camera',
+          `Allow "${account.label}" to access your mic/camera?`
         )
       );
       return;
@@ -124,21 +133,22 @@ function createAccountView(account: Account): WebContentsView {
   });
 
   ses.setPermissionCheckHandler((_wc, permission) => {
+    if (AUTO_ALLOWED.has(permission)) return true;
     if (permission !== 'notifications' && permission !== 'media') return false;
     return decisions.get(permission) ?? false;
   });
 
   contents.on('page-title-updated', (_e, title) => {
-    const match = title.match(/^\((\d+)\)/);
+    const match = title.match(/^\((\d+)\+?\)/);
     const count = match ? parseInt(match[1], 10) : 0;
     win?.webContents.send('unread-update', { id: account.id, count });
   });
 
-  contents.loadURL('https://web.whatsapp.com');
+  contents.loadURL(SITE_URL);
   return view;
 }
 
-/** Returns the account's view, creating it (and starting to load WhatsApp) if needed. */
+/** Returns the account's view, creating it (and starting to load Instagram) if needed. */
 function ensureView(account: Account): WebContentsView {
   let view = views.get(account.id);
   if (!view) {
@@ -167,7 +177,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280,
     height: 860,
-    title: 'MultiApp Desktop',
+    title: 'MultiGram',
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -260,7 +270,7 @@ ipcMain.on('accounts:restore-active', () => {
 // this, a portable/unregistered .exe won't show them at all (same root cause
 // class as the unregistered-app notification failure we hit on macOS).
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.multiapp.desktop');
+  app.setAppUserModelId('com.multigram.desktop');
 }
 
 // Without this, every launch (double-clicking the shortcut again, a stray
@@ -279,6 +289,28 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     createWindow();
+  });
+}
+
+/** Writes every account's cookies and site storage to disk, so logins survive. */
+async function flushAccounts(): Promise<void> {
+  const sessions = listAccounts().map((a) => session.fromPartition(a.partition));
+  sessions.forEach((s) => s.flushStorageData());
+  await Promise.all(sessions.map((s) => s.cookies.flushStore()));
+}
+
+// On Windows, Chromium's own cleanup often hangs forever after the app has quit
+// with this site open, leaving an invisible process that holds the
+// single-instance lock, so the app can't be reopened. Save everything, then end
+// the process ourselves instead of going through that cleanup.
+if (process.platform === 'win32' && gotLock) {
+  app.on('will-quit', (event) => {
+    event.preventDefault();
+    const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+    Promise.race([flushAccounts(), timeout])
+      .catch(() => {})
+      // flushStorageData() doesn't report when it's done; give it a moment.
+      .then(() => setTimeout(() => process.kill(process.pid, 'SIGKILL'), 300));
   });
 }
 

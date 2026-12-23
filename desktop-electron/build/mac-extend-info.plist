@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MultiApp Desktop needs microphone access so you can answer and make WhatsApp calls.</string>
+	<string>MultiGram needs microphone access for Instagram calls and recordings.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>MultiApp Desktop needs camera access for WhatsApp video calls.</string>
+	<string>MultiGram needs camera access for Instagram video.</string>
 </dict>
 </plist>

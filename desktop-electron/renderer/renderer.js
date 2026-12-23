@@ -85,7 +85,7 @@ function renderRow(account) {
   updateAddButtonState();
 }
 
-// WhatsApp Web doesn't get a right-click "Inspect" menu like a real browser
+// Instagram doesn't get a right-click "Inspect" menu like a real browser
 // does — use Cmd+Option+I (Chrome's own shortcut) to open DevTools for
 // whichever account is currently active.
 document.addEventListener('keydown', (e) => {
